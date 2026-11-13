@@ -1064,7 +1064,7 @@ class Minn_Admin_Surfaces {
 	// menu tool hides them; a hidden main list gives way to the next one.
 	const VIEW_KEYS       = array( 'plugin', 'contentTypes', 'adminPages' );
 	const FILTER_KEYS     = array( 'label', 'options', 'query', 'param', 'json', 'route', 'valueKey', 'labelKey', 'allLabel' );
-	const DETAIL_KEYS     = array( 'detailRoute', 'sectionsRoute', 'labels', 'messageKey', 'skip', 'edit', 'replyCap' );
+	const DETAIL_KEYS     = array( 'detailRoute', 'sectionsRoute', 'labels', 'messageKey', 'skip', 'edit', 'replyCap', 'page' );
 	const COLUMN_KEYS     = array( 'key', 'label', 'format', 'altKey', 'width', 'utc', 'sort' );
 	const COLUMN_FORMATS  = array( 'title', 'text', 'pill', 'ago', 'mono', 'num', 'id', 'entry-summary' );
 	const ACTION_KEYS     = array( 'label', 'method', 'route', 'body', 'confirm', 'danger', 'when', 'href', 'fields', 'settingsItem', 'list', 'download', 'follow' );
@@ -1417,6 +1417,11 @@ class Minn_Admin_Surfaces {
 			if ( isset( $coll['detail'] ) && is_array( $coll['detail'] ) ) {
 				foreach ( self::unknown_keys( $coll['detail'], self::DETAIL_KEYS ) as $k ) {
 					$problems[] = "$ck: unknown detail key \"$k\" (ignored)";
+				}
+				// The record page draws the sectionsRoute model; without one the
+				// list keeps the modal.
+				if ( ! empty( $coll['detail']['page'] ) && empty( $coll['detail']['sectionsRoute'] ) ) {
+					$problems[] = "$ck: detail.page without a sectionsRoute (ignored)";
 				}
 				if ( isset( $coll['detail']['edit'] ) ) {
 					$edit = $coll['detail']['edit'];

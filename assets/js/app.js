@@ -4005,6 +4005,12 @@
 			state.entrySid = route;
 			state.entryId = decodeURIComponent( parts[ 2 ] );
 			state.route = 'entrypage';
+		} else if ( surfaceById( route ) && parts[ 1 ] && surfaceRecordColl( surfaceById( route ) ) ) {
+			// /study-groups/12 — a record whose surface asked for pages
+			// (detail.page). Ids stay strings: a plugin's id may be a code.
+			state.surfaceItemSid = route;
+			state.surfaceItemId = decodeURIComponent( parts[ 1 ] );
+			state.route = 'surfaceitem';
 		} else if ( surfaceById( route ) && parts[ 1 ] && /^\d+$/.test( parts[ 1 ] ) ) {
 			// /amelia/12 — a bookings-family record on its own page
 			// (the orders-page shape).
@@ -4072,6 +4078,7 @@
 		if ( 'ffemails' === r ) return !! ( state.ffe && state.ffe.dirty );
 		if ( 'wpfemails' === r ) return !! ( state.wpfe && state.wpfe.dirty );
 		if ( 'entrypage' === r && entryEditDirty( state.entryPage ) ) return true;
+		if ( 'surfaceitem' === r && surfaceRecordDirty() ) return true;
 		// Pages that show a save bar, or arm their Save, only once something
 		// changed say so on screen.
 		const view = $( '#minn-view' );
@@ -19426,6 +19433,10 @@
 					go( coll.open.route.replace( '{id}', encodeURIComponent( item.id ) ) );
 					return;
 				}
+				if ( surfaceOpensPage( s, coll ) ) {
+					go( s.id + '/' + encodeURIComponent( item.id ) );
+					return;
+				}
 				// The booking page is for the main appointments list only; an
 				// extra view (LatePoint's event registrations) keeps its modal,
 				// since its ids are not booking ids.
@@ -19793,6 +19804,24 @@
 		const x = /^x(\d+)$/.exec( ss.view || '' );
 		if ( x && s.views && s.views[ +x[ 1 ] ] ) return s.views[ +x[ 1 ] ];
 		return s.collection;
+	}
+
+	// Does this list open its records as full pages (detail.page)? Needs the
+	// sectionsRoute model the page draws; collection.open and the bookings
+	// page come first, since they are pages of their own.
+	function surfaceOpensPage( s, coll ) {
+		const d = coll && coll.detail;
+		if ( ! d || ! d.page || ! d.sectionsRoute || ( coll.open && coll.open.route ) ) return false;
+		return ! ( s.family === 'bookings' && coll === s.collection );
+	}
+
+	// The list a record page belongs to: the one on screen when it opens
+	// pages, else the surface's main list (a page reached by a link).
+	function surfaceRecordColl( s ) {
+		if ( ! s || ! s.collection ) return null;
+		const cur = surfaceColl( s, surfaceState( s.id ) );
+		if ( surfaceOpensPage( s, cur ) ) return cur;
+		return surfaceOpensPage( s, s.collection ) ? s.collection : null;
 	}
 
 	// Options for collection.filter: a static list, or the list fetched
@@ -20998,6 +21027,11 @@
 					go( coll.open.route.replace( '{id}', encodeURIComponent( item.id ) ) );
 					return;
 				}
+				// detail.page: the plugin asked for full pages over the modal.
+				if ( surfaceOpensPage( s, coll ) ) {
+					go( s.id + '/' + encodeURIComponent( item.id ) );
+					return;
+				}
 				if ( s.family === 'bookings' && coll === s.collection ) {
 					go( s.id + '/' + item.id );
 					return;
@@ -21602,6 +21636,48 @@
 		const body = await api( surfaceRoute( s, ss, ( ss.cache && ss.cache.page ) || 1 ) );
 		const items = coll.itemsKey ? ( body[ coll.itemsKey ] || [] ) : ( Array.isArray( body ) ? body : Object.values( body || {} ) );
 		return items.find( ( x ) => x && String( x.id ) === String( item.id ) ) || null;
+	}
+
+	// Sends a detail.edit save from the [data-editfield] inputs under
+	// `root`. `now` is the record as stored now (null when it can't be
+	// read): the fields the person left alone go as stored now, so a change
+	// made elsewhere since the form opened is kept, and the plugin still
+	// gets the whole record its sanitizer expects.
+	function sendSurfaceEdit( edit, item, now, root, initial ) {
+		const from = now || item;
+		const body = {};
+		// Objects are copied: an edit field below may write into one
+		// (action_data.url), and the cached item must stay as loaded.
+		( edit.preserve || [] ).forEach( ( k ) => {
+			const v = surfaceValue( from, k );
+			if ( v !== undefined ) body[ k ] = ( v && typeof v === 'object' ) ? JSON.parse( JSON.stringify( v ) ) : v;
+		} );
+		$$( '[data-editfield]', root ).forEach( ( input ) => {
+			const key = input.dataset.editfield;
+			const v = surfaceFieldValue( input );
+			const untouched = now && initial && initial[ key ] === JSON.stringify( v );
+			const stored = untouched ? surfaceValue( now, key ) : undefined;
+			setDeepPath( body, key, stored !== undefined ? stored : v );
+		} );
+		return api( edit.route.replace( '{id}', idSeg( item.id ) ), { method: edit.method || 'POST', body: JSON.stringify( body ) } );
+	}
+
+	// The copy icon on a detail's code rows.
+	function bindSurfaceCopyButtons( root ) {
+		$$( '[data-scopy]', root ).forEach( ( btn ) =>
+			btn.addEventListener( 'click', async () => {
+				const wrap = btn.closest( '.minn-detail-code-wrap' );
+				const pre = wrap && wrap.querySelector( 'pre' );
+				const text = pre ? pre.textContent : '';
+				if ( ! text ) return;
+				try {
+					await navigator.clipboard.writeText( text );
+					toast( __( 'Code copied' ) );
+				} catch ( e ) {
+					toast( __( 'Could not copy' ), true );
+				}
+			} )
+		);
 	}
 
 	function surfaceModalNav( dir ) {
@@ -22252,13 +22328,27 @@
 	}
 
 	async function loadSurfaceItem( p, s ) {
-		const coll = surfaceColl( s, surfaceState( s.id ) );
+		const coll = surfaceRecordColl( s ) || surfaceColl( s, surfaceState( s.id ) );
+		const detail = coll.detail || {};
 		try {
-			const route = ( ( coll.detail || {} ).sectionsRoute || '' ).replace( '{id}', idSeg( p.id ) );
-			if ( route ) p.sections = await api( route );
+			const route = ( detail.sectionsRoute || '' ).replace( '{id}', idSeg( p.id ) );
+			const [ sections, full ] = await Promise.all( [
+				route ? api( route ) : null,
+				// A record page's edit form needs the record as stored.
+				p.page && detail.detailRoute ? api( detail.detailRoute.replace( '{id}', idSeg( p.id ) ) ) : null,
+			] );
+			p.sections = sections;
 			const items = surfaceState( s.id ).cache && surfaceState( s.id ).cache.items;
 			const listed = ( items || [] ).find( ( x ) => String( x.id ) === String( p.id ) );
-			p.item = listed ? { ...listed } : { id: p.id };
+			// The record's values, best source first: the detail route, the
+			// row the sections route hands back (a page reached by a link has
+			// no list loaded), then the list's own row. `known` says whether
+			// any of them answered: an edit form over a guessed record would
+			// save blanks over what is stored.
+			const own = ! p.page ? null : ( full && typeof full === 'object' ? full
+				: ( sections && sections.item && typeof sections.item === 'object' ? sections.item : null ) );
+			p.known = !! ( own || listed );
+			p.item = own ? { ...( listed || {} ), ...own, id: p.id } : ( listed ? { ...listed } : { id: p.id } );
 			if ( p.sections && p.sections.status ) p.item.status = p.sections.status;
 		} catch ( e ) {
 			p.loadError = e.message || String( e );
@@ -22274,6 +22364,11 @@
 		const view = $( '#minn-view' );
 		if ( ! s ) {
 			view.innerHTML = `<div class="minn-empty">${ esc( __( "This booking is not available." ) ) }</div>`;
+			return;
+		}
+		const recordColl = surfaceRecordColl( s );
+		if ( recordColl ) {
+			renderSurfaceRecordPage( s, recordColl );
 			return;
 		}
 		let p = state.surfaceItem;
@@ -22411,6 +22506,199 @@
 				} )
 			);
 		}
+	}
+
+	/* ===== Surface record page (detail.page) =====
+	 * The detail modal's sectionsRoute model drawn as a full page at
+	 * /{surface}/{id}: each section a card across the width, runs of
+	 * kv-table rows side by side, the detail.edit form under them, actions
+	 * in the head. Same row renderer as the modal, so neither drifts. */
+
+	let recordKeysBound = false;
+
+	// Changed edit fields on the open record page, for the leave guard.
+	function surfaceRecordDirty() {
+		const p = state.surfaceItem;
+		if ( ! p || ! p.editInitial ) return false;
+		return $$( '#minn-view .minn-record-edit [data-editfield]' ).some( ( input ) =>
+			p.editInitial[ input.dataset.editfield ] !== JSON.stringify( surfaceFieldValue( input ) ) );
+	}
+
+	// One section's rows; consecutive kv-tables share a grid so several
+	// small tables read side by side instead of as one long column.
+	function surfaceRecordRows( rows ) {
+		let html = '';
+		let run = [];
+		const flush = () => {
+			if ( run.length ) html += `<div class="minn-record-kv-grid">${ run.join( '' ) }</div>`;
+			run = [];
+		};
+		( rows || [] ).forEach( ( r ) => {
+			if ( r && 'kv-table' === r.type ) {
+				run.push( surfaceSectionRow( r ) );
+				return;
+			}
+			flush();
+			html += surfaceSectionRow( r || {} );
+		} );
+		flush();
+		return html;
+	}
+
+	function renderSurfaceRecordPage( s, coll ) {
+		const view = $( '#minn-view' );
+		let p = state.surfaceItem;
+		if ( ! p || p.sid !== s.id || String( p.id ) !== String( state.surfaceItemId ) ) {
+			p = state.surfaceItem = { sid: s.id, id: state.surfaceItemId, page: true, item: { id: state.surfaceItemId }, sections: null, loading: true };
+			loadSurfaceItem( p, s );
+		}
+		const arrived = takePageReturn();
+		if ( arrived ) p.back = arrived;
+		const back = p.back || { route: s.id, label: chromeLabel( coll.viewLabel || s.label || __( 'Back' ) ) };
+		const detail = coll.detail || {};
+		const sec = p.sections || {};
+		const it = p.item || { id: p.id };
+		const loading = !! p.loading && ! p.sections;
+		const edit = detail.edit;
+		// No edit form over a record nobody answered for: it would save
+		// empty fields over what is stored.
+		const editFields = ! loading && ! p.loadError && edit && p.known ? ( edit.fields || [] ) : [];
+		const visibleActions = ( coll.actions || [] )
+			.map( ( a, i ) => ( { a, i } ) )
+			.filter( ( { a } ) => surfaceActionVisible( a, it, sec ) );
+		const nav = entryPageNav( s, p.id );
+		const idStr = String( p.id );
+		const showId = /^\d+$/.test( idStr ) || idStr.length <= 12;
+		const title = sec.title || String( it.title || it.name || '' ).trim() || s.label;
+		const status = sec.status || it.status || '';
+		const groups = ( sec.sections || [] ).filter( ( g ) => g && ( g.rows || [] ).length );
+		view.innerHTML = `
+		<div class="minn-order-page minn-order-page-wide minn-record-page">
+			<div class="minn-order-page-head">
+				<button type="button" class="minn-btn-soft" id="minn-rp-back">← ${ esc( back.label ) }</button>
+				<div class="minn-modal-title-block">
+					<div class="minn-order-head-row">
+						<span class="minn-modal-title">${ esc( title ) }</span>
+						${ showId ? `<span class="minn-modal-id-tag">#${ esc( idStr ) }</span>` : '' }
+						${ status ? surfacePill( status ) : '' }
+					</div>
+					<div class="minn-modal-sub">${ loading ? esc( __( 'Loading…' ) ) : esc( s.label + ( s.sub ? ' · ' + s.sub : '' ) ) }</div>
+				</div>
+				<div class="minn-order-head-actions">
+					${ nav ? `<span class="minn-modal-count">${ nav.idx + 1 } / ${ nav.ids.length }</span>
+					<button class="minn-modal-step" id="minn-rp-prev" type="button" title="${ esc( __( 'Previous (←)' ) ) }"${ nav.idx <= 0 ? ' disabled' : '' }>‹</button>
+					<button class="minn-modal-step" id="minn-rp-next" type="button" title="${ esc( __( 'Next (→)' ) ) }"${ nav.idx >= nav.ids.length - 1 ? ' disabled' : '' }>›</button>` : '' }
+					${ loading || p.loadError ? '' : visibleActions.map( ( { a, i } ) => {
+						if ( ! a.href ) return `<button type="button" class="minn-btn-soft${ a.danger ? ' danger' : '' }" data-saction="${ i }">${ esc( a.label ) }</button>`;
+						const href = surfaceFillHref( a.href, it );
+						return `<a class="minn-btn-soft" href="${ esc( href ) }" target="_blank" rel="noopener">${ esc( hrefLabel( a.label, href ) ) }</a>`;
+					} ).join( '' ) }
+					${ ! loading && sec.adminUrl ? `<a class="minn-btn-soft" href="${ esc( navHref( sec.adminUrl ) ) }" target="_blank" rel="noopener">${ sprintf( /* translators: %s: plugin or admin area name. */ esc( __( 'Open %s' ) ), esc( s.sub || 'wp-admin' ) ) } ↗</a>` : '' }
+				</div>
+			</div>
+			<div class="minn-order-page-body">
+				${ loading ? `<div class="minn-order-sec"><div class="minn-loading" style="padding:28px;">${ esc( __( 'Loading…' ) ) }</div></div>` : '' }
+				${ p.loadError ? `<div class="minn-empty" style="padding:20px;">${ esc( p.loadError ) }</div>` : '' }
+				${ ! loading && ! p.loadError ? `
+				<div class="minn-record-body">
+					${ groups.map( ( g ) => `
+					<div class="minn-order-sec">
+						${ g.title ? `<div class="minn-order-card-head"><div class="minn-side-title">${ esc( g.title ) }</div></div>` : '' }
+						<div class="minn-record-rows">${ surfaceRecordRows( g.rows ) }</div>
+					</div>` ).join( '' ) }
+					${ ! groups.length && ! editFields.length ? `<div class="minn-empty" style="padding:20px;">${ esc( __( 'Nothing to show for this record.' ) ) }</div>` : '' }
+					${ editFields.length ? `
+					<div class="minn-order-sec minn-record-edit">
+						<div class="minn-media-edit">
+							${ editFields.map( ( f, i ) => `<div class="minn-field-label"${ i ? ' style="margin-top:10px;"' : '' }>${ esc( f.label ) }</div>
+							${ surfaceFieldHtml( f, surfaceValue( it, f.key ), 'data-editfield' ) }` ).join( '' ) }
+						</div>
+						<div class="minn-record-edit-foot"><button type="button" class="minn-btn-primary" id="minn-rp-save">${ esc( __( 'Save' ) ) }</button></div>
+					</div>` : '' }
+				</div>` : '' }
+			</div>
+		</div>`;
+		const backBtn = $( '#minn-rp-back' );
+		if ( backBtn ) backBtn.addEventListener( 'click', () => go( back.route ) );
+		const stepTo = ( id ) => go( s.id + '/' + encodeURIComponent( id ) );
+		const prev = $( '#minn-rp-prev' );
+		if ( prev && nav ) prev.addEventListener( 'click', () => { if ( nav.idx > 0 ) stepTo( nav.ids[ nav.idx - 1 ] ); } );
+		const next = $( '#minn-rp-next' );
+		if ( next && nav ) next.addEventListener( 'click', () => { if ( nav.idx < nav.ids.length - 1 ) stepTo( nav.ids[ nav.idx + 1 ] ); } );
+		if ( ! recordKeysBound ) {
+			recordKeysBound = true;
+			document.addEventListener( 'keydown', ( e ) => {
+				if ( state.route !== 'surfaceitem' || ! state.surfaceItem || ! state.surfaceItem.page || state.modal ) return;
+				if ( e.metaKey || e.ctrlKey || e.altKey || e.shiftKey ) return;
+				if ( e.target && e.target.closest && e.target.closest( 'input, textarea, select, [contenteditable="true"], .minn-ac' ) ) return;
+				const btn = 'ArrowLeft' === e.key ? $( '#minn-rp-prev' ) : 'ArrowRight' === e.key ? $( '#minn-rp-next' ) : null;
+				if ( btn && ! btn.disabled ) { e.preventDefault(); btn.click(); }
+			} );
+		}
+		if ( loading || p.loadError ) return;
+		bindSurfaceCopyButtons( view );
+		if ( editFields.length ) {
+			const box = $( '.minn-record-edit', view );
+			bindFormComboboxes( box, 'data-editfield', editFields );
+			p.editInitial = {};
+			$$( '[data-editfield]', box ).forEach( ( input ) => {
+				p.editInitial[ input.dataset.editfield ] = JSON.stringify( surfaceFieldValue( input ) );
+			} );
+			const saveBtn = $( '#minn-rp-save', view );
+			saveBtn.addEventListener( 'click', async () => {
+				saveBtn.disabled = true;
+				saveBtn.textContent = __( 'Saving…' );
+				// The record as stored now, through the same sources the page
+				// loaded from; the page's copy when none answers.
+				let now = null;
+				try {
+					if ( detail.detailRoute ) {
+						now = await api( detail.detailRoute.replace( '{id}', idSeg( p.id ) ) );
+					} else {
+						const fresh = await api( detail.sectionsRoute.replace( '{id}', idSeg( p.id ) ) );
+						now = fresh && fresh.item && typeof fresh.item === 'object' ? { ...it, ...fresh.item } : null;
+					}
+				} catch ( e ) { /* the page's copy */ }
+				try {
+					await sendSurfaceEdit( edit, it, now, box, p.editInitial );
+					toast( __( 'Saved' ) );
+					surfaceState( s.id ).cache = null;
+					// Reload in place, keeping where Back goes.
+					p.editInitial = null;
+					p.sections = null;
+					p.loading = true;
+					loadSurfaceItem( p, s );
+					if ( state.route === 'surfaceitem' && state.surfaceItemSid === s.id ) renderSurfaceItem();
+				} catch ( e ) {
+					toast( e.message, true );
+					saveBtn.disabled = false;
+					saveBtn.textContent = __( 'Save' );
+				}
+			} );
+		} else {
+			p.editInitial = null;
+		}
+		$$( '[data-saction]', view ).forEach( ( btn ) =>
+			btn.addEventListener( 'click', async () => {
+				const action = ( coll.actions || [] )[ parseInt( btn.dataset.saction, 10 ) ];
+				if ( ! action ) return;
+				// A parameterized action asks for its fields in a dialog; its
+				// runner reloads this page when it lands.
+				if ( action.fields && action.fields.length ) {
+					openSurfaceActionFields( s, it, action );
+					return;
+				}
+				btn.disabled = true;
+				try {
+					await runSurfaceItemAction( s, it, action );
+					// A delete leaves nothing to show: back to the list.
+					if ( 'DELETE' === String( action.method || '' ).toUpperCase() && state.route === 'surfaceitem' ) go( back.route, { force: true } );
+				} catch ( e ) {
+					toast( e.message, true );
+					btn.disabled = false;
+				}
+			} )
+		);
 	}
 
 	/* ===== Menus (classic navigation) ===== */
@@ -52230,6 +52518,10 @@
 						go( opened.open.route.replace( '{id}', encodeURIComponent( r.id ) ) );
 						return;
 					}
+					if ( cr.open && surfaceOpensPage( m.surface, opened ) && r && r.id ) {
+						go( m.surface.id + '/' + encodeURIComponent( r.id ) );
+						return;
+					}
 					if ( state.route === m.surface.id ) renderSurface( m.surface );
 				} catch ( e ) {
 					toast( e.message, true );
@@ -52470,20 +52762,7 @@
 
 		if ( m.type === 'surface' ) {
 			bindFormComboboxes( $( '.minn-modal', ovr ), 'data-editfield', ( ( ( m.coll || m.surface.collection ).detail || {} ).edit || {} ).fields );
-			$$( '[data-scopy]', $( '.minn-modal', ovr ) ).forEach( ( btn ) =>
-				btn.addEventListener( 'click', async () => {
-					const wrap = btn.closest( '.minn-detail-code-wrap' );
-					const pre = wrap && wrap.querySelector( 'pre' );
-					const text = pre ? pre.textContent : '';
-					if ( ! text ) return;
-					try {
-						await navigator.clipboard.writeText( text );
-						toast( __( 'Code copied' ) );
-					} catch ( e ) {
-						toast( __( 'Could not copy' ), true );
-					}
-				} )
-			);
+			bindSurfaceCopyButtons( $( '.minn-modal', ovr ) );
 			const prevBtn = $( '#minn-surface-prev' );
 			const nextBtn = $( '#minn-surface-next' );
 			if ( prevBtn ) prevBtn.addEventListener( 'click', () => surfaceModalNav( -1 ) );
@@ -52522,23 +52801,8 @@
 				try {
 					now = await freshSurfaceItem( m.surface, coll, m.item );
 				} catch ( e ) { /* the dialog's copy */ }
-				const from = now || m.item;
-				const body = {};
-				// Objects are copied: an edit field below may write into one
-				// (action_data.url), and the cached item must stay as loaded.
-				( edit.preserve || [] ).forEach( ( k ) => {
-					const v = surfaceValue( from, k );
-					if ( v !== undefined ) body[ k ] = ( v && typeof v === 'object' ) ? JSON.parse( JSON.stringify( v ) ) : v;
-				} );
-				$$( '[data-editfield]', ovr ).forEach( ( input ) => {
-					const key = input.dataset.editfield;
-					const v = surfaceFieldValue( input );
-					const untouched = now && m.editInitial && m.editInitial[ key ] === JSON.stringify( v );
-					const stored = untouched ? surfaceValue( now, key ) : undefined;
-					setDeepPath( body, key, stored !== undefined ? stored : v );
-				} );
 				try {
-					await api( edit.route.replace( '{id}', idSeg( m.item.id ) ), { method: edit.method || 'POST', body: JSON.stringify( body ) } );
+					await sendSurfaceEdit( edit, m.item, now, ovr, m.editInitial );
 					toast( 'Saved' );
 					surfaceState( m.surface.id ).cache = null;
 					closeModal();

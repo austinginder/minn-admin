@@ -575,7 +575,7 @@ Rules of the road:
 | `tabs` | Either `{ "route": "...", "valueKey": "id", "labelKey": "title" }` to build tabs from a REST call, or `{ "param": "status", "static": [["sent","Sent"],["failed","Failed"]] }` for fixed tabs sent as a query param. `allLabel` names the first tab |
 | `viewLabel` | Names this collection in the view switcher (with `manage`) and in the search placeholder |
 | `columns` | Array of `{ key, label, format, altKey, width, utc }`. `key` supports dot paths (`initiator_data.user_login`); `altKey` is a fallback key read when the primary is empty. Formats: `title`, `text` (default), `pill`, `ago`, `mono`, `num` (right-aligned numeric), `id` (`#123`, same cell as Users — not a count), `entry-summary` (for form-entry rows whose answers live under numeric field-id keys: renders the first few answer values as the row's summary — see any bundled forms adapter's list). `width` overrides the column's grid width; defaults are sized by format. For `ago`, bare datetimes parse as site-local: set `utc: true` for UTC-stored timestamps (or use a key ending in `_gmt`, or emit a trailing `Z`). Since v0.18.0 a column may also carry `sort`: the `{by}` token your route understands for that column (see `sortQuery` below). Columns without `sort` keep plain headers; without any sort pick, list order stays whatever your route returns, so declare your default in `query` (newest-first is the convention) |
-| `detail` | Detail modal config: `detailRoute` (fetch full item by `{id}`), `sectionsRoute` (server-built display model, an alternative to `detailRoute` + `labels`, below), `labels` (resolve numeric field-id keys to human labels — the per-form fields case: `{ "route": "your/v1/forms/{form_id}/fields", "valueKey": "id", "labelKey": "label", "itemsKey": "fields" }`. `{placeholders}` in the route fill from the item, Minn maps `valueKey` → `labelKey` over the response array — or over `itemsKey` inside it — and caches the map per route URL. Fixed-schema items skip `labels` entirely: snake_case response keys already render as words), `messageKey` (render one field as a large text block — HTML messages render in a sandboxed iframe with remote content blocked until the viewer chooses Load images, plain text in a `<pre>`), `skip` (keys to hide), `edit` (inline editing, below), `replyCap` (forms family: the capability that may email a submitter from the entry page; without it only `manage_options` can. A reply from anyone below `manage_options` goes From their own address, as Gravity Forms' own note email does, never the site's) |
+| `detail` | Detail modal config: `detailRoute` (fetch full item by `{id}`), `sectionsRoute` (server-built display model, an alternative to `detailRoute` + `labels`, below), `labels` (resolve numeric field-id keys to human labels — the per-form fields case: `{ "route": "your/v1/forms/{form_id}/fields", "valueKey": "id", "labelKey": "label", "itemsKey": "fields" }`. `{placeholders}` in the route fill from the item, Minn maps `valueKey` → `labelKey` over the response array — or over `itemsKey` inside it — and caches the map per route URL. Fixed-schema items skip `labels` entirely: snake_case response keys already render as words), `messageKey` (render one field as a large text block — HTML messages render in a sandboxed iframe with remote content blocked until the viewer chooses Load images, plain text in a `<pre>`), `skip` (keys to hide), `edit` (inline editing, below), `replyCap` (forms family: the capability that may email a submitter from the entry page; without it only `manage_options` can. A reply from anyone below `manage_options` goes From their own address, as Gravity Forms' own note email does, never the site's), `page` (`true` opens each record as a full page at `/{surface}/{id}` instead of the modal; needs `sectionsRoute`, see [Record pages](#record-pages-detailpage)) |
 | `actions` | Buttons in the detail modal **and** the list-row ⋯ / right-click menu: `{ label, method, route, body, confirm, danger, when, href, fields, settingsItem, list, download }` — each key detailed in [the `actions` section](#collectionactions--verbs-on-rows-and-in-the-detail-modal) below |
 | `sortQuery` | *(since v0.18.0)* A query-string template with `{by}` and `{dir}` (e.g. `orderby={by}&direction={dir}`). Columns carrying a `sort` token render clickable headers: first click sorts (numeric and `ago` columns start descending, everything else ascending), a repeat click flips direction, and the template is appended to the list request. Omit it and headers stay plain |
 | `search` | A query-string template with `{q}` (e.g. `filterBy[url]={q}` or `search={q}`). Adds a filter box to the toolbar; the term is debounced and appended to the list request. For APIs that take search criteria as a JSON string (Gravity Forms), use the object form: `array( 'param' => 'search', 'json' => <criteria array with '{q}' where the term goes> )` — the term is JSON-escaped and the criteria double-URL-encoded to match APIs that `urldecode()` the param themselves |
@@ -715,8 +715,11 @@ returns to the list.
 
 Plugin surfaces get the modal by default. Entries, log rows and packages are
 glance-shaped, and the `sectionsRoute` detail plus row actions cover them. A record that
-passes the test gets a page through `collection.open` (a builder, a plan), or through its
-family's own page (bookings and Forms entries, below). A surface whose records carry
+passes the test gets a page through `collection.open` (a builder, a plan), through its
+family's own page (bookings and Forms entries, below), or through `detail.page`, which
+draws your `sectionsRoute` model as a full page. Reach for `detail.page` too when a
+record is simply dense (several tables, long links, a note to edit): the modal is the
+fallback, and a page gives the same model the whole width. A surface whose records carry
 sub-resources Minn cannot draw should link out to its own screen (the `href` action)
 rather than simulate a page inside the modal. If Minn promotes a surface detail to a
 real page, it will be by this same test, not by popularity.
@@ -803,6 +806,33 @@ and `activity` cards have their own structure). Since v0.18.0 the vocabulary is:
 
 Values are always escaped; `html-preview` is the one place your markup renders, and
 only inside the sandbox.
+
+### Record pages (`detail.page`)
+
+Set `'page' => true` in `detail` and a row click opens the record at `/{surface}/{id}`
+instead of the modal (the row menu's Open too, and `create.open` lands there). The page
+draws the same `sectionsRoute` model as the modal, so the two never drift: each section
+is a card across the width, consecutive `kv-table` rows sit side by side, `detail.edit`
+fields sit in a card under them with Save, your actions and `adminUrl` sit in the head,
+and previous / next (and ← →) step through the list it was opened from. An unsaved edit
+holds the page until the person chooses to leave; a `DELETE` action returns to the list.
+Ids may be strings.
+
+```php
+'detail' => array(
+    'page'          => true,
+    'sectionsRoute' => 'your/v1/groups/{id}/detail',
+    'edit'          => array( 'route' => 'your/v1/groups/{id}', 'fields' => array( /* note */ ) ),
+),
+```
+
+A page can be opened from a link with no list loaded, so return the row as your list
+returns it under `item` in the `sectionsRoute` response (or declare a `detailRoute`).
+The edit form fills from it and `when`-conditional actions are decided against it.
+Without either, the page shows the record but no edit form, rather than saving blanks
+over what is stored. `collection.open` and the bookings page take precedence over
+`detail.page`, and a `detail.page` without a `sectionsRoute` keeps the modal (the
+Integrations screen names it).
 
 ## Make your forms plugin a first-class Forms provider
 

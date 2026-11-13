@@ -4358,6 +4358,13 @@ span.minn-ep-star { border-color: transparent; cursor: default; }
 }
 .minn-booking-page .minn-order-read + .minn-order-read { margin-top: 10px; }
 .minn-booking-page .minn-order-sec > .minn-order-read > .minn-order-read:first-child .minn-order-read-sub { margin-top: 0; }
+/* A surface record page (detail.page): the modal's sections as full-width
+   cards, kv-tables side by side, the edit form last. */
+.minn-record-body { display: flex; flex-direction: column; gap: 16px; }
+.minn-record-rows { display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.minn-record-kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px 16px; align-items: start; }
+.minn-record-edit .minn-media-edit { margin-top: 0; padding-top: 0; border-top: 0; }
+.minn-record-edit-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
 @media (max-width: 720px) {
   .minn-order-grid { grid-template-columns: 1fr; }
   .minn-order-panel { border-inline-end: none; border-bottom: 1px solid var(--border); }
