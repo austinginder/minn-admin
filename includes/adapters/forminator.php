@@ -42,6 +42,46 @@ function minn_admin_forminator_can() {
 	return current_user_can( 'manage_options' );
 }
 
+/**
+ * Remove the pending signup a registration entry made, through Forminator's
+ * own signup class. Nothing to do for an entry with no activation key, or a
+ * signup already activated or gone. A pending one the caller may not remove
+ * (Forminator asks delete_users) refuses the delete, so the entry is not
+ * removed while its account can still be activated.
+ *
+ * @param int $entry_id Entry id.
+ * @return true|WP_Error
+ */
+function minn_admin_forminator_drop_signup( $entry_id ) {
+	if ( ! class_exists( 'Forminator_Form_Entry_Model' ) ) {
+		return true;
+	}
+	$entry = new Forminator_Form_Entry_Model( (int) $entry_id );
+	$key   = (string) $entry->get_meta( 'activation_key', '' );
+	if ( '' === $key ) {
+		return true;
+	}
+	if ( ! class_exists( 'Forminator_CForm_User_Signups' ) && function_exists( 'forminator_plugin_dir' ) ) {
+		$file = forminator_plugin_dir() . 'library/modules/custom-forms/user/class-forminator-cform-user-signups.php';
+		if ( file_exists( $file ) ) {
+			require_once $file;
+		}
+	}
+	if ( ! class_exists( 'Forminator_CForm_User_Signups' ) ) {
+		return new WP_Error( 'minn_forminator_signup', __( 'This entry is a registration waiting for activation, and its signup could not be removed.', 'minn-admin' ), array( 'status' => 400 ) );
+	}
+	$signup = Forminator_CForm_User_Signups::get( $key );
+	if ( is_wp_error( $signup ) ) {
+		// No such signup, or the account is already active: nothing pending.
+		return true;
+	}
+	$done = Forminator_CForm_User_Signups::delete_signup( $key );
+	if ( is_wp_error( $done ) || false === $done ) {
+		return new WP_Error( 'minn_forminator_signup', __( 'This entry is a registration waiting for activation. Deleting it needs permission to delete users, so the pending account is removed with it.', 'minn-admin' ), array( 'status' => 403 ) );
+	}
+	return true;
+}
+
 /** Field types that carry no answer (chrome, not data). */
 function minn_admin_forminator_skip_types() {
 	return array( 'html', 'section', 'page-break', 'pagination', 'captcha', 'cloudflare-turnstile' );
@@ -385,6 +425,14 @@ minn_admin_resource( 'forminator/entries', function () {
 		'item'    => array( 'view' => 'minn_admin_forminator_view' ),
 		'actions' => array_merge( minn_admin_forminator_spam_actions(), array(
 			'delete' => minn_admin_forms_delete( function ( $id, $row ) {
+				// A registration still waiting for activation keeps a signup of
+				// its own, which deleting the entry leaves: its emailed link
+				// would still create the account. Forminator's own deletes
+				// remove it first, while the entry can still be read.
+				$signup = minn_admin_forminator_drop_signup( $id );
+				if ( is_wp_error( $signup ) ) {
+					return $signup;
+				}
 				// Their complete cleanup (meta and upload bookkeeping go too).
 				// The module type is their own check that the entry belongs to
 				// a form (1.58+; earlier versions ignore the extra argument).

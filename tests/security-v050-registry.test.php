@@ -11,6 +11,10 @@
  *   three questions core's REST media controller asks; every Minn path that
  *   writes an uploaded file outside core's media routes calls it before the
  *   write. Run on a network subsite for the limits themselves.
+ * L4: deleting a Forminator registration entry left its pending signup, so
+ *   the emailed activation link still created the account the administrator
+ *   meant to reject. The delete now removes the signup first, through
+ *   Forminator's own class, and refuses when the caller may not.
  *
  * Run: wp eval-file tests/security-v050-registry.test.php --user=admin --path=<site> [--url=<subsite>]
  *
@@ -34,6 +38,98 @@ if ( ! current_user_can( 'upload_files' ) || ! class_exists( 'Minn_Admin' ) ) {
 $src = static function ( $rel ) {
 	return (string) file_get_contents( dirname( __DIR__ ) . '/' . $rel ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 };
+
+/*
+ * L4: a registration entry's pending signup goes with it.
+ */
+( function () use ( $check ) {
+	global $wpdb;
+	if ( ! class_exists( 'Forminator_API' ) || ! function_exists( 'forminator_plugin_dir' ) ) {
+		echo "SKIP  L4 Forminator inactive\n";
+		return;
+	}
+	require_once forminator_plugin_dir() . 'library/modules/custom-forms/user/class-forminator-cform-user-signups.php';
+	Forminator_CForm_User_Signups::create_signups_table();
+	$forms = Forminator_API::get_forms( null, 1, 1 );
+	if ( ! $forms ) {
+		echo "SKIP  L4 no Forminator form to file an entry under\n";
+		return;
+	}
+	$form_id = (int) $forms[0]->id;
+	$made    = array();
+	$keys    = array();
+	$entry   = static function ( $key ) use ( $form_id, $wpdb, &$made, &$keys ) {
+		$e             = new Forminator_Form_Entry_Model();
+		$e->entry_type = 'custom-forms';
+		$e->form_id    = $form_id;
+		$e->save();
+		$e->set_fields( array( array( 'name' => 'activation_key', 'value' => $key ), array( 'name' => 'activation_method', 'value' => 'email' ) ) );
+		$wpdb->insert(
+			$wpdb->signups,
+			array(
+				'user_login'     => 'minnsignup' . substr( $key, 0, 8 ),
+				'user_email'     => 'minnsignup' . substr( $key, 0, 8 ) . '@example.test',
+				'registered'     => current_time( 'mysql', true ),
+				'activation_key' => $key,
+				'meta'           => maybe_serialize( array( 'entry_id' => $e->entry_id, 'form_id' => $form_id ) ),
+				'active'         => 0,
+			)
+		);
+		$made[] = (int) $e->entry_id;
+		$keys[] = $key;
+		return (int) $e->entry_id;
+	};
+	$pending = static function ( $key ) use ( $wpdb ) {
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->signups} WHERE activation_key = %s AND active = 0", $key ) );
+	};
+	$entry_there = static function ( $id ) use ( $wpdb ) {
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}frmt_form_entry WHERE entry_id = %d", $id ) );
+	};
+	$delete = static function ( $id ) {
+		$r = rest_do_request( new WP_REST_Request( 'DELETE', '/minn-admin/v1/forminator/entries/' . (int) $id ) );
+		return $r->get_status();
+	};
+	try {
+		$key = strtolower( wp_generate_password( 16, false ) );
+		$id  = $entry( $key );
+		$check( 'L4 the fixture is a registration entry with a pending signup (premise)', $entry_there( $id ) && 1 === $pending( $key ) );
+		$st = $delete( $id );
+		$check( "L4 deleting the entry removes it ({$st})", 200 === $st && ! $entry_there( $id ) );
+		$check( 'L4 and its pending signup, so the activation link creates no account', 0 === $pending( $key ) );
+
+		// A caller Forminator would not let remove a signup (delete_users).
+		$key2 = strtolower( wp_generate_password( 16, false ) );
+		$id2  = $entry( $key2 );
+		$deny = static function ( $all, $caps ) {
+			if ( in_array( 'delete_users', $caps, true ) ) {
+				$all['delete_users'] = false;
+			}
+			return $all;
+		};
+		add_filter( 'user_has_cap', $deny, 10, 2 );
+		$st = $delete( $id2 );
+		remove_filter( 'user_has_cap', $deny, 10 );
+		$check( "L4 a caller who may not remove the signup is refused, with the entry kept ({$st})", 403 === $st && $entry_there( $id2 ) && 1 === $pending( $key2 ) );
+
+		// An entry with no signup still deletes.
+		$e3             = new Forminator_Form_Entry_Model();
+		$e3->entry_type = 'custom-forms';
+		$e3->form_id    = $form_id;
+		$e3->save();
+		$made[] = (int) $e3->entry_id;
+		$st     = $delete( $e3->entry_id );
+		$check( "L4 an ordinary entry still deletes ({$st})", 200 === $st && ! $entry_there( $e3->entry_id ) );
+	} finally {
+		foreach ( $keys as $k ) {
+			$wpdb->delete( $wpdb->signups, array( 'activation_key' => $k ) );
+		}
+		foreach ( $made as $m ) {
+			if ( $entry_there( $m ) ) {
+				Forminator_Form_Entry_Model::delete_by_entry( $m );
+			}
+		}
+	}
+} )();
 
 /*
  * L5: the limits, and the paths that must ask them.
