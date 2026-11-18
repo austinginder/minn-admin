@@ -218,13 +218,17 @@ function minn_admin_gfc_build( $form, $stored, $body, $is_new ) {
 	$logic_kept = ! $is_new && minn_admin_gfn_as_read( $body, 'conditionalLogic', minn_admin_gfn_logic_out( rgar( $stored, 'conditionalLogic' ) ) );
 	if ( ! $default && ! $logic_kept && ! empty( $body['conditionalLogic'] ) && is_array( $body['conditionalLogic'] ) && ! empty( $body['conditionalLogic']['rules'] ) ) {
 		$rules = array();
-		foreach ( (array) $body['conditionalLogic']['rules'] as $r ) {
+		// A rule after the first keeps a missing operator missing, as their
+		// own page does.
+		$sent_logic = minn_admin_gf_logic_unfill( $body['conditionalLogic'], rgar( $stored, 'conditionalLogic' ), 1 );
+		foreach ( (array) $sent_logic['rules'] as $r ) {
 			if ( is_array( $r ) && '' !== (string) ( $r['fieldId'] ?? '' ) ) {
-				$rules[] = array(
-					'fieldId'  => (string) $r['fieldId'],
-					'operator' => is_scalar( $r['operator'] ?? '' ) ? (string) ( $r['operator'] ?? '' ) : '',
-					'value'    => is_scalar( $r['value'] ?? '' ) ? (string) $r['value'] : '',
-				);
+				$rule = array( 'fieldId' => (string) $r['fieldId'] );
+				if ( array_key_exists( 'operator', $r ) ) {
+					$rule['operator'] = is_scalar( $r['operator'] ) ? (string) $r['operator'] : '';
+				}
+				$rule['value'] = is_scalar( $r['value'] ?? '' ) ? (string) $r['value'] : '';
+				$rules[]       = $rule;
 			}
 		}
 		if ( $rules ) {

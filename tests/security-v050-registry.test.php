@@ -15,6 +15,13 @@
  *   the emailed activation link still created the account the administrator
  *   meant to reject. The delete now removes the signup first, through
  *   Forminator's own class, and refuses when the caller may not.
+ * L3: the Gravity Forms pages show a condition missing its action, logic
+ *   type or a rule's operator with the defaults (show, all, is), and a save
+ *   after any rule edit stored those defaults, which changes what the
+ *   condition does. A default sent back unchanged where the stored condition
+ *   lacks the key stays missing: every key on a field condition, and the
+ *   rules after the first on notifications and confirmations (their own
+ *   pages fill the head and the first rule).
  *
  * Run: wp eval-file tests/security-v050-registry.test.php --user=admin --path=<site> [--url=<subsite>]
  *
@@ -38,6 +45,86 @@ if ( ! current_user_can( 'upload_files' ) || ! class_exists( 'Minn_Admin' ) ) {
 $src = static function ( $rel ) {
 	return (string) file_get_contents( dirname( __DIR__ ) . '/' . $rel ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 };
+
+/*
+ * L3: a condition's missing keys stay missing through a rule edit.
+ */
+( function () use ( $check ) {
+	if ( ! class_exists( 'GFAPI' ) || ! function_exists( 'minn_admin_gfb_overlay' ) || ! function_exists( 'minn_admin_gfb_logic_out' ) ) {
+		echo "SKIP  L3 Gravity Forms builder inactive\n";
+		return;
+	}
+	$form = null;
+	foreach ( GFAPI::get_forms() as $f ) {
+		if ( count( $f['fields'] ) >= 2 && ! empty( $f['notifications'] ) && ! empty( $f['confirmations'] ) ) {
+			$form = $f;
+			break;
+		}
+	}
+	if ( ! $form ) {
+		echo "SKIP  L3 no form with two fields, a notification and a confirmation\n";
+		return;
+	}
+	$fid  = (string) $form['fields'][0]->id;
+	$fid2 = (string) $form['fields'][1]->id;
+
+	// A field condition stored by the API with no action, logic or operator.
+	$arr                     = (array) json_decode( wp_json_encode( $form['fields'][1] ), true );
+	$arr['conditionalLogic'] = array( 'rules' => array( array( 'fieldId' => $fid, 'value' => 'before' ) ) );
+	$served                  = minn_admin_gfb_logic_out( $arr['conditionalLogic'] );
+	$check( 'L3 the builder shows the stored condition with its defaults (premise)', 'show' === ( $served['actionType'] ?? null ) && 'is' === ( $served['rules'][0]['operator'] ?? null ) );
+	$served['rules'][0]['value'] = 'after';
+	$out = minn_admin_gfb_overlay( $arr, array( 'conditionalLogic' => $served ), array( 'conditionalLogic' ), (int) $form['id'] );
+	$cl  = is_wp_error( $out ) ? null : ( $out['conditionalLogic'] ?? null );
+	$check( 'L3 a field condition\'s rule edit saves the new value', 'after' === ( $cl['rules'][0]['value'] ?? null ), wp_json_encode( $cl ) );
+	$check( 'L3 and adds no action, logic type or operator the condition never had', is_array( $cl ) && ! array_key_exists( 'actionType', $cl ) && ! array_key_exists( 'logicType', $cl ) && ! array_key_exists( 'operator', $cl['rules'][0] ), wp_json_encode( $cl ) );
+
+	// Control: a stored key keeps the value sent, defaults included.
+	$arr['conditionalLogic'] = array( 'actionType' => 'show', 'logicType' => 'all', 'rules' => array( array( 'fieldId' => $fid, 'operator' => 'is', 'value' => 'before' ) ) );
+	$served                  = minn_admin_gfb_logic_out( $arr['conditionalLogic'] );
+	$served['rules'][0]['value'] = 'after';
+	$out = minn_admin_gfb_overlay( $arr, array( 'conditionalLogic' => $served ), array( 'conditionalLogic' ), (int) $form['id'] );
+	$cl  = is_wp_error( $out ) ? null : ( $out['conditionalLogic'] ?? null );
+	$check( 'L3 control: a condition that stored its keys keeps them', 'show' === ( $cl['actionType'] ?? null ) && 'all' === ( $cl['logicType'] ?? null ) && 'is' === ( $cl['rules'][0]['operator'] ?? null ), wp_json_encode( $cl ) );
+
+	// Control: a person who picks another test gets it.
+	$arr['conditionalLogic'] = array( 'rules' => array( array( 'fieldId' => $fid, 'value' => 'before' ) ) );
+	$served                  = minn_admin_gfb_logic_out( $arr['conditionalLogic'] );
+	$served['rules'][0]['operator'] = 'isnot';
+	$served['actionType']           = 'hide';
+	$out = minn_admin_gfb_overlay( $arr, array( 'conditionalLogic' => $served ), array( 'conditionalLogic' ), (int) $form['id'] );
+	$cl  = is_wp_error( $out ) ? null : ( $out['conditionalLogic'] ?? null );
+	$check( 'L3 control: a test or action the person picked is saved', 'isnot' === ( $cl['rules'][0]['operator'] ?? null ) && 'hide' === ( $cl['actionType'] ?? null ), wp_json_encode( $cl ) );
+
+	// Notifications and confirmations: the second rule's missing operator.
+	// Their classes load only in wp-admin; the routes load them the same way.
+	if ( ! function_exists( 'minn_admin_gfn_load' ) || ! minn_admin_gfn_load() ) {
+		echo "SKIP  L3 Gravity Forms notifications unavailable\n";
+		return;
+	}
+	$logic = array(
+		'actionType' => 'show',
+		'logicType'  => 'all',
+		'rules'      => array(
+			array( 'fieldId' => $fid, 'operator' => 'is', 'value' => 'one' ),
+			array( 'fieldId' => $fid2, 'value' => 'two' ),
+		),
+	);
+	$stored = array_merge( reset( $form['notifications'] ), array( 'conditionalLogic' => $logic ) );
+	$body   = minn_admin_gfn_payload( $form, $stored, false )['notification'];
+	$body['conditionalLogic']['rules'][0]['value'] = 'one, edited';
+	$n  = minn_admin_gfn_build( $form, $stored, $body, false );
+	$cl = is_wp_error( $n ) ? null : ( $n['conditionalLogic'] ?? null );
+	$check( 'L3 a notification rule edit saves', 'one, edited' === ( $cl['rules'][0]['value'] ?? null ), is_wp_error( $n ) ? $n->get_error_message() : wp_json_encode( $cl ) );
+	$check( 'L3 and a later rule with no operator keeps none', is_array( $cl ) && isset( $cl['rules'][1] ) && empty( $cl['rules'][1]['operator'] ) && ! array_key_exists( 'operator', $cl['rules'][1] ), wp_json_encode( $cl ) );
+
+	$stored = array_merge( reset( $form['confirmations'] ), array( 'isDefault' => false, 'conditionalLogic' => $logic ) );
+	$body   = minn_admin_gfc_payload( $form, $stored, false )['confirmation'];
+	$body['conditionalLogic']['rules'][0]['value'] = 'one, edited';
+	$c  = minn_admin_gfc_build( $form, $stored, $body, false );
+	$cl = is_wp_error( $c ) ? null : ( $c['conditionalLogic'] ?? null );
+	$check( 'L3 a confirmation\'s later rule with no operator keeps none through a rule edit', is_array( $cl ) && 'one, edited' === ( $cl['rules'][0]['value'] ?? null ) && isset( $cl['rules'][1] ) && ! array_key_exists( 'operator', $cl['rules'][1] ), is_wp_error( $c ) ? $c->get_error_message() : wp_json_encode( $cl ) );
+} )();
 
 /*
  * L4: a registration entry's pending signup goes with it.

@@ -533,6 +533,52 @@ add_filter( 'minn_admin_surfaces', function ( $surfaces ) {
  * gf/v2's wire contract so the descriptor reads like their API.
  */
 /**
+ * A sent condition with the read's fillers taken back out. The pages show a
+ * condition missing its action, logic type or a rule's operator with
+ * Gravity Forms' defaults (show, all, is) so they can be edited, and send
+ * them back. Stored, a filler changes what the condition does: Gravity
+ * Forms treats a missing logic type as never matching and a missing
+ * operator as no test, and its own editors keep a missing key missing. A
+ * filler sent back unchanged, where the stored condition lacks that key, is
+ * dropped again. $from_rule skips the head and the rules before it, for the
+ * notification and confirmation pages, whose Gravity Forms screens fill the
+ * head and the first rule themselves.
+ *
+ * @param array|mixed $sent      The condition as sent.
+ * @param array|mixed $stored    The condition as stored.
+ * @param int         $from_rule The first rule to unfill.
+ * @return array|mixed
+ */
+function minn_admin_gf_logic_unfill( $sent, $stored, $from_rule = 0 ) {
+	if ( ! is_array( $sent ) || ! is_array( $stored ) ) {
+		return $sent;
+	}
+	if ( $from_rule <= 0 ) {
+		if ( ! array_key_exists( 'actionType', $stored ) && 'show' === ( $sent['actionType'] ?? null ) ) {
+			unset( $sent['actionType'] );
+		}
+		if ( ! array_key_exists( 'logicType', $stored ) && 'all' === ( $sent['logicType'] ?? null ) ) {
+			unset( $sent['logicType'] );
+		}
+	}
+	$stored_rules = isset( $stored['rules'] ) && is_array( $stored['rules'] ) ? array_values( $stored['rules'] ) : array();
+	if ( isset( $sent['rules'] ) && is_array( $sent['rules'] ) ) {
+		foreach ( array_values( $sent['rules'] ) as $i => $r ) {
+			$was = $stored_rules[ $i ] ?? null;
+			if ( $i < $from_rule || ! is_array( $r ) || ! is_array( $was ) ) {
+				continue;
+			}
+			$same_subject = (string) ( $was['fieldId'] ?? '' ) === (string) ( $r['fieldId'] ?? '' );
+			if ( $same_subject && ! array_key_exists( 'operator', $was ) && 'is' === ( $r['operator'] ?? null ) ) {
+				unset( $r['operator'] );
+				$sent['rules'][ array_keys( $sent['rules'] )[ $i ] ] = $r;
+			}
+		}
+	}
+	return $sent;
+}
+
+/**
  * A condition's action and logic type as Gravity Forms'
  * sanitize_conditional_logic() leaves them: an unknown value becomes show or
  * all, and a missing one stays missing. Filled in, a missing logicType (which

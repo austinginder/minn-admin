@@ -943,7 +943,7 @@ function minn_admin_gfb_overlay( $arr, $row, $allowed, $form_id ) {
 	// Subjects and tests an add-on stored here ride through, since the page
 	// round-trips the rules it cannot name.
 	if ( $has( 'conditionalLogic' ) ) {
-		$logic = $row['conditionalLogic'];
+		$logic = minn_admin_gf_logic_unfill( $row['conditionalLogic'], rgar( $arr, 'conditionalLogic' ) );
 		if ( ! is_array( $logic ) || empty( $logic['rules'] ) || ! is_array( $logic['rules'] ) ) {
 			$arr['conditionalLogic'] = '';
 		} else {
