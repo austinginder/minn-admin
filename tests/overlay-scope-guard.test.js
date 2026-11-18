@@ -95,6 +95,35 @@ check( 'every reviewed chrome sweep still exists', Object.keys( CHROME_REVIEWED 
 check( 'isChrome excludes every host of stored content',
 	/const CONTENT_HOSTS = '#minn-editor-body, \.minn-rt-body, \.minn-revision-preview, \.minn-diff, \.minn-island-preview, \.minn-email-frame';/.test( src ) );
 
+// A document-wide click handler that acts on the nearest element matching a
+// selector also acts on stored content wearing that selector (post kses
+// keeps class, data-* and href): a link in a post opened the Legacy Pack
+// offer and navigated where the link said. Each such delegated handler asks
+// isChrome() (or isMinnPreview()) of what it found, or looks up an id
+// (content cannot carry minn- ids), or is listed here with why no content
+// can reach it.
+const DELEGATE_REVIEWED = {};
+const delegateSeen = new Set();
+const delegateBad = [];
+const DELEGATE_RE = /document\.addEventListener\(\s*'(?:click|mousedown|mouseup|pointerdown|pointerup|auxclick|dblclick|contextmenu)',\s*\(\s*e\s*\)\s*=>\s*\{/g;
+let dm;
+while ( ( dm = DELEGATE_RE.exec( src ) ) ) {
+	const lineStart = src.lastIndexOf( '\n', dm.index ) + 1;
+	const indent = src.slice( lineStart, dm.index ).match( /^\t*/ )[ 0 ];
+	const close = src.indexOf( '\n' + indent + '}', dm.index );
+	const body = src.slice( dm.index, close < 0 ? dm.index + 2000 : close );
+	const finds = ( body.match( /\.closest\(\s*(['`])([^'`]*)\1/g ) || [] ).filter( ( c ) => ! /\.closest\(\s*['`]#/.test( c ) );
+	if ( ! finds.length || /\bisChrome\(|\bisMinnPreview\(/.test( body ) ) continue;
+	const first = body.split( '\n' )[ 1 ] ? body.split( '\n' )[ 1 ].trim() : '';
+	if ( Object.prototype.hasOwnProperty.call( DELEGATE_REVIEWED, first ) ) {
+		delegateSeen.add( first );
+		continue;
+	}
+	delegateBad.push( `app.js:${ lineOf( dm.index ) }  ${ first.slice( 0, 110 ) }` );
+}
+check( 'every document-wide delegated click handler skips stored content', 0 === delegateBad.length, delegateBad.length ? '\n      ' + delegateBad.join( '\n      ' ) : '' );
+check( 'every reviewed delegated handler still exists', Object.keys( DELEGATE_REVIEWED ).every( ( k ) => delegateSeen.has( k ) ), '' );
+
 const failed = results.filter( ( r ) => ! r ).length;
 console.log( `\noverlay-scope-guard: ${ results.length - failed }/${ results.length } passed` );
 process.exitCode = failed ? 1 : 0;

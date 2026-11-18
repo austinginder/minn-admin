@@ -2176,7 +2176,7 @@
 	// The caret still lands, so typing or pasting a hex works either way.
 	document.addEventListener( 'click', ( e ) => {
 		const text = e.target.closest( '[data-ftype="color"] input[type="text"]' );
-		if ( ! text ) return;
+		if ( ! text || ! isChrome( text ) ) return;
 		const swatch = text.closest( '[data-ftype="color"]' ).querySelector( 'input[type="color"]' );
 		if ( swatch && ! swatch.disabled ) swatch.click();
 	} );
@@ -2185,7 +2185,7 @@
 	// dialect's existing dirty tracking still runs.
 	document.addEventListener( 'click', ( e ) => {
 		const row = e.target.closest( '.minn-field-multicheck .minn-toggle-row' );
-		if ( ! row ) return;
+		if ( ! row || ! isChrome( row ) ) return;
 		const sw = row.querySelector( '.minn-switch' );
 		if ( ! sw || sw.disabled ) return;
 		sw.classList.toggle( 'on' );
@@ -20133,7 +20133,7 @@
 	}, true );
 	document.addEventListener( 'click', ( e ) => {
 		const btn = e.target.closest && e.target.closest( '[data-load-remote]' );
-		if ( ! btn ) return;
+		if ( ! btn || ! isChrome( btn ) ) return;
 		const bar = btn.closest( '[data-remote-bar]' );
 		const frame = bar && bar.nextElementSibling;
 		if ( ! frame || frame.tagName !== 'IFRAME' ) return;
@@ -61614,7 +61614,8 @@
 		if ( LEGACY_PACK ) {
 			document.addEventListener( 'click', ( e ) => {
 				const a = e.target && e.target.closest ? e.target.closest( 'a[href]' ) : null;
-				const editor = a ? legacyPackEditorFor( a.getAttribute( 'href' ) ) : null;
+				// A link in stored content is the content's, not an offer to install.
+				const editor = a && isChrome( a ) ? legacyPackEditorFor( a.getAttribute( 'href' ) ) : null;
 				if ( ! editor || e.defaultPrevented ) return;
 				e.preventDefault();
 				offerLegacyPack( editor, a.href );
@@ -61678,7 +61679,7 @@
 		}, true );
 		document.addEventListener( 'click', ( e ) => {
 			const btn = e.target.closest && e.target.closest( '[data-minnundo]' );
-			const b = btn && builderPage();
+			const b = btn && isChrome( btn ) && builderPage();
 			if ( b ) b.hist.step( 'back' === btn.dataset.minnundo );
 		} );
 		// Leaving a box ends its typing step.
