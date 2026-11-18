@@ -69,6 +69,8 @@ const REVIEWED = {
 	// Compared with, or asked of, an island already known to be real.
 	"const isl = slot.parentElement.closest( '.minn-block-island' );": 'stampSlotDirtyFor: slot came from minnSlotOf(), isl is tested with isRealIsland() on the next line',
 	"$$( '[data-minn-attrs]', clone ).forEach( ( el ) => el.removeAttribute( 'data-minn-attrs' ) );": 'classicHtml / copy: strips every marker from a clone (removal only)',
+	"$$( '[data-minn-attrs]', root ).forEach( ( el ) => {": 'dropPageMarkers: strips this page\'s tokened marker from a Custom HTML block\'s save copy (removal only)',
+	"if ( 0 === String( el.getAttribute( 'data-minn-attrs' ) ).indexOf( MINN_ATTRS_MARK ) ) el.removeAttribute( 'data-minn-attrs' );": 'dropPageMarkers: removes only a value carrying this page\'s token, from a save copy',
 	"isl.dataset.minnSlotDirty = '1';": 'stampSlotDirtyFor: read only by flushSlotIsland, which takes real islands only',
 	"const slots = $$( '.minn-slot', el ).filter( ( s ) => 'true' === s.getAttribute( 'contenteditable' ) && s.closest( '.minn-slot-island' ) === el );": 'flushSlotIsland: el is real; Minn-rendered slots of that island',
 	"if ( el.classList.contains( 'minn-cols-island' ) ) {": 'flushSlotIsland: el is real',

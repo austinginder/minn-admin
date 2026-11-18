@@ -33522,8 +33522,36 @@
 		} );
 		cleanBoundaryNbsp( out );
 		modernizeStrikes( out );
+		// Before the unpark: what Minn parked comes back, and only then could
+		// a marker be told apart from the writer's own attributes.
+		dropPageMarkers( out );
 		rtUnpark( out );
 		return out.innerHTML;
+	}
+	// Minn's own markers carry this page's token: block attributes, upload
+	// placeholders, paste brackets and the keys of wrappers and previews.
+	// None is the writer's, and stored, the token would tell whoever reads
+	// the post how this tab parks attributes. Content's own look-alikes
+	// (no token) are content and stay.
+	function dropPageMarkers( root ) {
+		$$( '[data-minn-attrs]', root ).forEach( ( el ) => {
+			if ( 0 === String( el.getAttribute( 'data-minn-attrs' ) ).indexOf( MINN_ATTRS_MARK ) ) el.removeAttribute( 'data-minn-attrs' );
+		} );
+		$$( '[data-minn-upload]', root ).filter( isUploadPlaceholder ).forEach( ( el ) => el.remove() );
+		$$( '[data-minn-bkt]', root ).filter( isPasteBracket ).forEach( ( el ) => el.removeAttribute( 'data-minn-bkt' ) );
+		[ [ 'data-minn-raw', RAW_BLOCK_KEY ], [ 'data-minn-fill', FILL_KEY ], [ 'data-minn-tbl', 'minn-tbl-' + PAGE_TOKEN ] ].forEach( ( [ name, key ] ) => {
+			$$( `[${ name }]`, root ).forEach( ( el ) => {
+				if ( 0 === String( el.getAttribute( name ) ).indexOf( key ) ) el.removeAttribute( name );
+			} );
+		} );
+	}
+	// True for an element inside a Custom HTML block or freeform run, whose
+	// markup is saved as written: no block attributes ride it.
+	function inRawBlock( el ) {
+		for ( let p = el && el.parentElement; p && 'minn-editor-body' !== p.id; p = p.parentElement ) {
+			if ( RAW_BLOCKS.has( p ) ) return true;
+		}
+		return false;
 	}
 	// Markup the editor built from stored content has landed under root:
 	// fill each island preview placeholder with the block's own markup (as
@@ -37618,6 +37646,17 @@
 				.then( () => { ed.serverSticky = false; } ).catch( () => {} ) );
 		}
 		const payload = buildSavePayload( ed, extra );
+		// This page's token never leaves it. Content still carrying it holds
+		// a marker no serializer took out, and stored it would tell whoever
+		// reads the post how this tab parks attributes. Nothing is sent.
+		if ( 'string' === typeof payload.content && payload.content.includes( PAGE_TOKEN ) ) {
+			// Nothing was stored, so the editor stays unsaved and no caller
+			// reports a save.
+			ed.dirty = true;
+			updateSavedRow();
+			toast( __( 'This post could not be saved: it holds editor markup that should never be stored. Reload the editor and try again.' ), true );
+			return saveChain;
+		}
 		const capturedAt = Date.now();
 		// What each panel sends, as sent: after the save its baseline moves
 		// to exactly this, so a field edited while the save is in flight
@@ -47399,8 +47438,13 @@
 					if ( wantLb ) attrs.lightbox = Object.assign( {}, attrs.lightbox, { enabled: true } );
 					else if ( urlChanged || lbChanged ) delete attrs.lightbox;
 				}
-				if ( Object.keys( attrs ).length ) fig.setAttribute( 'data-minn-attrs', minnAttrsValue( attrs ) );
-				else fig.removeAttribute( 'data-minn-attrs' );
+				// Block attributes belong on a block's own figure. One inside a
+				// Custom HTML block is that block's markup, saved as written; a
+				// marker without this page's token is content's, and stays.
+				if ( ! inRawBlock( fig ) ) {
+					if ( Object.keys( attrs ).length ) fig.setAttribute( 'data-minn-attrs', minnAttrsValue( attrs ) );
+					else if ( readMinnAttrs( fig ) ) fig.removeAttribute( 'data-minn-attrs' );
+				}
 			}
 			stampSlotDirtyFor( img );
 			scheduleAutosave();
@@ -47418,7 +47462,7 @@
 				img.className = ( img.className.replace( /\bwp-image-\d+\b/, '' ).trim() + ' wp-image-' + it.id ).trim();
 				// The parked block attrs follow the new attachment.
 				const host = img.closest( 'figure' ) || img;
-				const hostAttrs = readMinnAttrs( host );
+				const hostAttrs = inRawBlock( host ) ? null : readMinnAttrs( host );
 				if ( hostAttrs ) {
 					hostAttrs.id = it.id;
 					host.setAttribute( 'data-minn-attrs', minnAttrsValue( hostAttrs ) );
