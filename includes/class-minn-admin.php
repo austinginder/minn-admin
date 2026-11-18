@@ -2101,7 +2101,11 @@ class Minn_Admin {
 				? minn_admin_licenses_can_manage()
 				: current_user_can( 'manage_options' ),
 			'moderate'     => current_user_can( 'moderate_comments' ),
-			'terms'        => current_user_can( 'manage_categories' ),
+			// A shop manager role can hold only the product taxonomies'
+			// manage_product_terms; the Terms manager filters per taxonomy.
+			'terms'        => current_user_can( 'manage_categories' )
+				|| ( class_exists( 'WooCommerce' ) && current_user_can( 'manage_product_terms' ) ),
+			'productTerms' => class_exists( 'WooCommerce' ) && current_user_can( 'manage_product_terms' ),
 			'upload'       => current_user_can( 'upload_files' ),
 			'users'        => current_user_can( 'list_users' ),
 			'readPrivate'  => current_user_can( 'read_private_posts' ),

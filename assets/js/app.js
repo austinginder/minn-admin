@@ -16203,8 +16203,18 @@
 		return listFilterBarHtml(
 			__( 'Search products (name, SKU, ID…)' ),
 			meta,
-			B.caps.products ? `<button class="minn-btn-soft" id="minn-product-add">${ icon( 'plus' ) } ${ esc( __( 'Add product' ) ) }</button>` : ''
+			( B.caps.productTerms ? `<button class="minn-btn-soft" id="minn-product-cats">${ icon( 'tag' ) } ${ esc( __( 'Categories' ) ) }</button>` : '' )
+			+ ( B.caps.products ? `<button class="minn-btn-soft" id="minn-product-add">${ icon( 'plus' ) } ${ esc( __( 'Add product' ) ) }</button>` : '' )
 		);
+	}
+
+	// Product categories live in the Terms manager with every other
+	// taxonomy; this opens it already switched to them.
+	function goProductCategories() {
+		state.termsTax = 'product_cat';
+		state.termSearch = '';
+		state.cache.terms = null;
+		goTerms();
 	}
 
 	/** The toolbar is painted while the list is still loading as well as after
@@ -16214,6 +16224,8 @@
 		bindListFilterBar( view );
 		const addProd = $( '#minn-product-add', view );
 		if ( addProd ) addProd.addEventListener( 'click', () => go( 'products/new' ) );
+		const cats = $( '#minn-product-cats', view );
+		if ( cats ) cats.addEventListener( 'click', goProductCategories );
 	}
 
 	function renderProducts() {
@@ -50418,6 +50430,7 @@
 		if ( B.caps.plugins ) cmds.push( { label: __( 'Manage Extensions' ), kind: 'nav', icon: '✦', run: () => go( 'extensions' ) } );
 		if ( B.caps.settings ) cmds.push( { label: __( 'Manage Post Types' ), kind: 'nav', icon: '▦', run: () => go( 'posttypes' ) } );
 		if ( B.caps.terms ) cmds.push( { label: __( 'Manage categories & tags' ), kind: 'nav', icon: '#', run: () => goTerms() } );
+		if ( B.caps.productTerms ) cmds.push( { label: __( 'Manage product categories' ), kind: 'nav', icon: '#', run: () => goProductCategories() } );
 		if ( B.caps.settings ) cmds.push( { label: __( 'View traffic stats' ), kind: 'nav', icon: '📈', run: () => go( 'stats' ) } );
 		if ( B.caps.settings ) cmds.push( { label: __( 'View System diagnostics' ), kind: 'nav', icon: '❤', run: () => go( 'system' ) } );
 		if ( B.caps.settings ) cmds.push( { label: __( 'Browse database (read-only)' ), kind: 'nav', icon: '⛁', run: () => go( 'database' ) } );
