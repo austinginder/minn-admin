@@ -1356,6 +1356,41 @@ class Minn_Admin {
 	}
 
 	/**
+	 * A network's upload limits for a file Minn writes outside core's media
+	 * routes: the per-file size limit, the site's space left and its quota.
+	 * wp-admin enforces these through check_upload_size(), hooked on
+	 * wp_handle_upload_prefilter only by the wp-admin includes, so a REST
+	 * request never reaches it; core's own REST media controller asks the
+	 * same three questions itself. Returns null when the file may be written,
+	 * or a WP_Error to answer with (never check_upload_size(), which dies).
+	 *
+	 * @param int $bytes The file's size.
+	 * @return WP_Error|null
+	 */
+	public static function upload_limit_error( $bytes ) {
+		if ( ! is_multisite() || get_site_option( 'upload_space_check_disabled' ) ) {
+			return null;
+		}
+		$bytes = (int) $bytes;
+		if ( $bytes > get_upload_space_available() ) {
+			/* translators: %s: the file's size in kilobytes. */
+			return new WP_Error( 'minn_upload_limited_space', sprintf( __( 'Not enough space to upload. %s KB needed.', 'minn-admin' ), number_format_i18n( $bytes / KB_IN_BYTES ) ), array( 'status' => 400 ) );
+		}
+		$max_kb = (int) get_site_option( 'fileupload_maxk', 1500 );
+		if ( $bytes > KB_IN_BYTES * $max_kb ) {
+			/* translators: %s: the largest file allowed, in kilobytes. */
+			return new WP_Error( 'minn_upload_file_too_big', sprintf( __( 'This file is too big. Files must be less than %s KB in size.', 'minn-admin' ), number_format_i18n( $max_kb ) ), array( 'status' => 400 ) );
+		}
+		if ( ! function_exists( 'upload_is_user_over_quota' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/ms.php';
+		}
+		if ( upload_is_user_over_quota( false ) ) {
+			return new WP_Error( 'minn_upload_quota_exceeded', __( 'You have used your space quota. Please delete files before uploading.', 'minn-admin' ), array( 'status' => 400 ) );
+		}
+		return null;
+	}
+
+	/**
 	 * Whether the caller owns network-shared state.
 	 *
 	 * A plugin that keeps ONE store for the whole network — a backup archive

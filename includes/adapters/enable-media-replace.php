@@ -71,6 +71,12 @@ function minn_admin_emr_replace( $req ) {
 	if ( ! $file || ! empty( $file['error'] ) || empty( $file['tmp_name'] ) || ! is_uploaded_file( $file['tmp_name'] ) ) {
 		return new WP_Error( 'minn_emr_no_file', __( 'The upload did not arrive. Try again.', 'minn-admin' ), array( 'status' => 400 ) );
 	}
+	// A network's per-file limit and site quota, which wp-admin applies to
+	// Enable Media Replace's own screen and a REST request skips.
+	$limit = Minn_Admin::upload_limit_error( (int) filesize( $file['tmp_name'] ) );
+	if ( $limit ) {
+		return $limit;
+	}
 
 	// Let the upload filters run before anything reads the bytes. Core fires
 	// this first thing in _wp_handle_upload(), and it is where sanitizers hook:

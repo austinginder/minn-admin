@@ -266,6 +266,11 @@ function minn_admin_localize_images( $template, $url_re = null ) {
 				if ( is_wp_error( $tmp ) ) {
 					continue;
 				}
+				// The network's upload limits, as for any upload to this site.
+				if ( Minn_Admin::upload_limit_error( (int) wp_filesize( $tmp ) ) ) {
+					wp_delete_file( $tmp );
+					continue;
+				}
 				$media_id = media_handle_sideload( array(
 					'name'     => $basename,
 					'type'     => mime_content_type( $tmp ),

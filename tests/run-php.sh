@@ -176,6 +176,7 @@ MINN_SWAP_ADD=custom-css-js/custom-css-js.php,header-footer-code-manager/99robot
 # The RC4 hunt: defaults a body left out, and what a detail view writes or prints. Rank Math's section needs the swap.
 run security-v049-hunt single --user=admin
 run security-v049-sweep single --user=admin
+run security-v050-registry single --user=admin
 MINN_SEO_SWAP=rank-math run security-v049-hunt single --user=admin --require=tests/lib/seo-swap.php
 # Header Footer Code Manager stays inactive on the lab; the swap loads it for this process only.
 MINN_SWAP_ADD=header-footer-code-manager/99robots-header-footer-code-manager.php run hfcm-storage single --user=admin --require=tests/lib/plugin-swap.php
@@ -205,6 +206,7 @@ run security-v045-rc subsite --user=admin
 run security-v045-delta-data subsite --user=admin
 run security-v045-delta-routes subsite --user=admin
 run security-v045-delta-surfaces subsite --user=admin
+run security-v050-registry subsite --user=admin
 run security-v046-registry-rest subsite --user=admin
 run security-v046-registry-reads subsite --user=admin
 run security-v046-rc-core subsite --user=admin
