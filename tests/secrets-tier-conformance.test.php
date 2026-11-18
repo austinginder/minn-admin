@@ -229,6 +229,20 @@ $manifest = array(
 	'wpforms'                => array( 'options' => array_fill_keys( array( 'wpforms_paypal_commerce_connections', 'wpforms_providers', 'wpforms_connect' ), array() ) ),
 	'bricks'                 => array( 'options' => array( 'bricks_global_settings' => array() ) ),
 	'autoptimize'            => array( 'options' => array( 'autoptimize_ccss_key' => array() ) ),
+	'google-analytics-for-wordpress'    => array( 'options' => array_fill_keys( array( 'monsterinsights_connect', 'monsterinsights_connect_token' ), array() ) ),
+	'google-analytics-dashboard-for-wp' => array( 'options' => array_fill_keys( array( 'exactmetrics_connect', 'exactmetrics_connect_token' ), array() ) ),
+	'wp-mail-smtp'           => array( 'options' => array( 'wp_mail_smtp_connect' => array() ) ),
+	'really-simple-ssl'      => array(
+		'options'  => array(
+			'rsssl_main_key'         => array(),
+			'rsssl_key'              => array(),
+			'rsssl_le_key'           => array(),
+			'rsssl_license_key'      => array(),
+			'rsssl_options'          => array(),
+			'rsssl_csp_report_token' => array(),
+		),
+		'usermeta' => array( '_rsssl_factor_email_token' ),
+	),
 );
 $undeclared = array();
 $entries    = 0;
@@ -1140,6 +1154,14 @@ $named_not_secret = array(
 	'themeisle_google_map_block_api_key'      => 'Otter: a browser Maps key, sent to every visitor',
 	'surerank_gsc_verification_token'         => 'Search Console site verification, printed in every page head',
 	'disallowed_keys'                         => 'core: the comment blocklist (words, not keys)',
+	'monsterinsights_license_updates'         => 'MonsterInsights: when to check the licence next, a timestamp',
+	'monsterinsights_network_license_updates' => 'MonsterInsights: when to check the network licence next, a timestamp',
+	'rsssl_encryption_keys_set'               => 'Really Simple SSL: a flag that its key rows exist',
+	'rsssl_upgrade_le_key'                    => 'Really Simple SSL: a flag that the old key still needs migrating',
+	'rsssl_htaccess_file_set_key'             => 'Really Simple SSL: a flag for a notice about its .htaccess',
+	'rsssl_wp_version_token'                  => 'Really Simple SSL: the seed of the decoy WordPress version it prints in every page',
+	'rsssl_header_detection_nonce'            => 'Really Simple SSL: a number it sends to its own site to see which headers come back',
+	'rsssl_le_dns_tokens'                     => 'Really Simple SSL: Let\'s Encrypt DNS challenge values, published as TXT records',
 	'moderation_keys'                         => 'core: the comment moderation list (words, not keys)',
 	'ftp_credentials'                         => 'core: the FTP host, user name and connection type; core never stores the password',
 	'srfm_db_owner_token'                     => 'SureForms: a site marker written into its tables\' comments, readable in any table structure',

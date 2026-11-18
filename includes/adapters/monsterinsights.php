@@ -33,6 +33,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// The Pro upgrade's connect rows: the licence key and the one-time token its
+// unauthenticated connect handler checks. The key stays after an upgrade
+// that is abandoned or fails.
+minn_admin_secrets( 'google-analytics-for-wordpress', array( 'options' => array( 'monsterinsights_connect', 'monsterinsights_connect_token' ) ) );
+minn_admin_secrets( 'google-analytics-dashboard-for-wp', array( 'options' => array( 'exactmetrics_connect', 'exactmetrics_connect_token' ) ) );
+
 /**
  * The two plugins, keyed by prefix. Values name the plugin's accessor
  * function, directory constant, report classes and reports page.

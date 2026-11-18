@@ -21,6 +21,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// The Pro upgrade's connect row holds the licence key until the upgrade
+// completes.
+minn_admin_secrets( 'wp-mail-smtp', array( 'options' => array( 'wp_mail_smtp_connect' ) ) );
+
 function minn_admin_wp_mail_smtp_active() {
 	return defined( 'WPMS_PLUGIN_VER' ) || function_exists( 'wp_mail_smtp' );
 }

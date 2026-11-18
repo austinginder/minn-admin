@@ -27,6 +27,27 @@ defined( 'ABSPATH' ) || exit;
 // its own.
 minn_admin_secrets( 'password-protected', array( 'options' => array( 'password_protected_password' ) ) );
 
+// Really Simple SSL keeps its encryption key in the database when the config
+// file is not writable; with it, the hosting panel passwords and API key it
+// seals in its settings row decrypt. The older key rows and its licence key
+// are kept the same way, the CSP report token turns on learning mode for
+// whoever sends it, and its email second factor stores a hash of the code
+// it sent.
+minn_admin_secrets(
+	'really-simple-ssl',
+	array(
+		'options'  => array(
+			'rsssl_main_key'         => array(),
+			'rsssl_key'              => array(),
+			'rsssl_le_key'           => array(),
+			'rsssl_license_key'      => array(),
+			'rsssl_options'          => array(),
+			'rsssl_csp_report_token' => array(),
+		),
+		'usermeta' => array( '_rsssl_factor_email_token' ),
+	)
+);
+
 /**
  * Read an option's stored row directly, bypassing pre_option filters. Only
  * for detectors whose plugin masks its own option per request context
