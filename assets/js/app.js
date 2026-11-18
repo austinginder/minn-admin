@@ -20073,8 +20073,11 @@
 				return;
 			}
 			const inner = el.getAttribute( 'srcdoc' );
-			const next = previewStripSelfNav( inner, depth + 1 );
-			if ( next !== inner ) {
+			const next = previewSettled( inner, depth + 1 );
+			if ( null === next ) {
+				el.remove();
+				removed++;
+			} else if ( next !== inner ) {
 				el.setAttribute( 'srcdoc', next );
 				removed++;
 			}
@@ -20082,6 +20085,21 @@
 		if ( ! removed ) return str;
 		const dt = str.match( /^\s*<!doctype[^>]*>/i );
 		return ( dt ? dt[ 0 ] : '' ) + doc.documentElement.outerHTML;
+	}
+	// The frame parses what the strip hands it again, and parse, serialize,
+	// parse is not always the same tree: behind a nested form with a MathML
+	// namespace flip, a link that was raw text to the strip becomes a real
+	// element to the frame. What the strip checked is what the frame builds
+	// only when one more strip changes nothing, so it repeats until then.
+	// Markup that never settles is null.
+	function previewSettled( str, depth = 0 ) {
+		let s = str;
+		for ( let i = 0; i < RT_SETTLE_PASSES; i++ ) {
+			const next = previewStripSelfNav( s, depth );
+			if ( next === s ) return s;
+			s = next;
+		}
+		return null;
 	}
 	// The raw-text test misses a URL written with character references
 	// (src="&#47;&#47;host"), which the parse decodes, so the parsed
@@ -20104,8 +20122,12 @@
 		} );
 	}
 	function previewSrcdoc( html, allowRemote ) {
-		const meta = `<meta http-equiv="Content-Security-Policy" content="${ allowRemote ? PREVIEW_CSP_ALLOW : PREVIEW_CSP_BLOCK }">`;
-		const str = previewStripSelfNav( String( html == null ? '' : html ) );
+		// The prefetch switch rides beside the policy, after the strip, which
+		// would otherwise take it out with the message's own.
+		const meta = `<meta http-equiv="Content-Security-Policy" content="${ allowRemote ? PREVIEW_CSP_ALLOW : PREVIEW_CSP_BLOCK }"><meta http-equiv="x-dns-prefetch-control" content="off">`;
+		const settled = previewSettled( String( html == null ? '' : html ) );
+		// A message that never settles is shown as its source text.
+		const str = null === settled ? `<pre style="white-space:pre-wrap">${ esc( String( html ) ) }</pre>` : settled;
 		const dt = str.match( /^\s*<!doctype[^>]*>/i );
 		return dt ? dt[ 0 ] + meta + str.slice( dt[ 0 ].length ) : meta + str;
 	}
