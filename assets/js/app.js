@@ -52653,9 +52653,7 @@
 						syncPickerBar();
 						return;
 					}
-					const cb = m.callback;
-					closeModal();
-					if ( cb ) cb( it );
+					pickerHandBack( m, it );
 				} )
 			);
 			const done = $( '#minn-picker-done' );
@@ -52663,9 +52661,8 @@
 				const picks = m.picked
 					.map( ( id ) => m.items.find( ( x ) => x.id === id ) )
 					.filter( Boolean );
-				const cb = m.callback;
-				closeModal();
-				if ( picks.length && cb ) cb( picks );
+				if ( picks.length ) pickerHandBack( m, picks );
+				else closeModal();
 			} );
 			if ( m.multi ) syncPickerBar();
 			// Upload straight from the picker — the new image is handed to the
@@ -52718,10 +52715,7 @@
 					try {
 						if ( ! m.multi ) {
 							const it = await uploadOne( list[ 0 ], 1, 1 );
-							const cb = m.callback;
-							closeModal();
-							if ( cb ) cb( it );
-							toast( m.mediaType && 'image' !== m.mediaType ? __( 'Uploaded' ) : __( 'Image uploaded' ) );
+							if ( pickerHandBack( m, it ) ) toast( m.mediaType && 'image' !== m.mediaType ? __( 'Uploaded' ) : __( 'Image uploaded' ) );
 							return;
 						}
 						let done = 0;
@@ -52736,6 +52730,8 @@
 							// not finished, and a gap would read as one.
 							if ( done < list.length ) m.upload = { name: file.name, index: done + 1, total: list.length, pct: 0 };
 							else m.upload = null;
+							// Closed meanwhile: the rest still upload, to the library.
+							if ( state.modal !== m ) continue;
 							renderOverlays();
 							// The re-render replaced the zone, so the busy mark
 							// goes back on the new one while files remain.
@@ -56154,13 +56150,41 @@
 		}
 	}
 
+	// The page and editor a picker was opened on. Its callback writes into
+	// that page (a post body, a product's images), so once the person has
+	// moved on (browser Back while an upload runs), a pick or a finished
+	// upload reaches no callback: the callback would look the page up afresh
+	// and write into whichever one is open now.
+	// In the editor the editor itself is the page (a new post's address
+	// changes on its first save); anywhere else, the address.
+	const pickerHome = () => ( state.editor && 'editor' === state.route
+		? { editor: state.editor }
+		: { at: location.pathname } );
+	const pickerStillHome = ( m ) => {
+		const h = m && m.home;
+		if ( ! h || state.modal !== m ) return false;
+		return h.editor ? state.editor === h.editor && 'editor' === state.route : location.pathname === h.at;
+	};
+	// Hand a pick back, or keep it in the library when the page moved on.
+	function pickerHandBack( m, value ) {
+		const cb = m.callback;
+		const home = pickerStillHome( m );
+		if ( state.modal === m ) closeModal();
+		if ( home ) {
+			if ( cb ) cb( value );
+			return true;
+		}
+		toast( __( 'The page changed while the media picker was open, so nothing was added. Uploads stay in the media library.' ), true );
+		return false;
+	}
+
 	function openMediaPicker( callback, opts = {} ) {
 		// Opened from an editor-side dialog (an image or file field), the
 		// picker REPLACES it in state.modal — remember the door so closeModal
 		// can hand the writer back, picked or cancelled. Null everywhere else
 		// (pages, the images editor's add/replace), where nothing was closed.
 		const ret = editorSideReturn();
-		state.modal = { type: 'picker', items: null, callback, multi: !! opts.multi, picked: [], any: !! opts.any, mediaType: opts.mediaType || '', doneLabel: opts.doneLabel || '', ret };
+		state.modal = { type: 'picker', items: null, callback, multi: !! opts.multi, picked: [], any: !! opts.any, mediaType: opts.mediaType || '', doneLabel: opts.doneLabel || '', ret, home: pickerHome() };
 		renderOverlays();
 		// File block needs any attachment type; image/gallery stay image-only.
 		const typeQ = opts.any ? '' : ( opts.mediaType ? '&media_type=' + encodeURIComponent( opts.mediaType ) : '&media_type=image' );

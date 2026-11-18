@@ -18,6 +18,7 @@ const fake = ( name, mimeType ) => ( { name, mimeType, buffer: Buffer.from( 'min
 	const id = await createPost( page, { title: 'Audio and video', content: '<!-- wp:paragraph -->\n<p>Opening line.</p>\n<!-- /wp:paragraph -->' } );
 	const uploaded = [];
 	let other = 0;
+	let third = 0;
 
 	const rest = ( path, method = 'GET' ) => page.evaluate( async ( [ p, m ] ) => {
 		const r = await fetch( window.MINN.restUrl + p, { method: m, headers: { 'X-WP-Nonce': window.MINN.nonce } } );
@@ -189,7 +190,47 @@ const fake = ( name, mimeType ) => ( { name, mimeType, buffer: Buffer.from( 'min
 		t.check( 'a late upload adds nothing to the post opened meanwhile', await page.locator( '#minn-editor-body figure.wp-block-audio' ).count() === 0, '' );
 		const otherRaw = ( await rest( `wp/v2/posts/${ other }?context=edit&_fields=content` ) ).content.raw;
 		t.check( 'and nothing is saved into it', ! otherRaw.includes( 'wp:audio' ) && ! otherRaw.includes( 'minn-late-drop' ), otherRaw.slice( 0, 300 ) );
+
+		// The same through the /audio picker: an upload that finishes after the
+		// writer went to another post is not handed to the post that opened it,
+		// which would look the editor up afresh and write into the new one.
+		third = await createPost( page, { title: 'Audio picker elsewhere', content: '<!-- wp:paragraph -->\n<p>Third post.</p>\n<!-- /wp:paragraph -->' } );
+		let releasePick;
+		const pickGate = new Promise( ( r ) => { releasePick = r; } );
+		await page.route( /wp\/v2\/media(\?|$)/, async ( route ) => {
+			if ( 'POST' === route.request().method() ) await pickGate;
+			await route.continue();
+		} );
+		await atEnd();
+		await page.keyboard.type( '/audio', { delay: 40 } );
+		await page.waitForSelector( '.minn-slash-menu', { timeout: 5000 } );
+		await page.waitForTimeout( 300 );
+		await page.keyboard.press( 'Enter' );
+		await page.waitForSelector( '#minn-picker-file', { state: 'attached', timeout: 8000 } );
+		const latePick = page.waitForResponse( ( r ) => /wp\/v2\/media$/.test( new URL( r.url() ).pathname ) && 'POST' === r.request().method() );
+		await page.setInputFiles( '#minn-picker-file', fake( 'minn-late-pick.mp3', 'audio/mpeg' ) );
+		await page.waitForTimeout( 300 );
+		await page.evaluate( ( o ) => {
+			history.pushState( {}, '', `/minn-admin/editor/posts/${ o }` );
+			window.dispatchEvent( new PopStateEvent( 'popstate' ) );
+		}, third );
+		await page.waitForFunction( () => {
+			const b = document.querySelector( '#minn-editor-body' );
+			return b && b.innerText.includes( 'Third post.' ) && ! b.innerText.includes( 'Other post.' );
+		}, null, { timeout: 15000 } );
+		releasePick();
+		const latePickRes = await ( await latePick ).json();
+		uploaded.push( latePickRes.id );
+		await page.unroute( /wp\/v2\/media(\?|$)/ );
+		await page.waitForTimeout( 3500 );
+		t.check( 'a picker upload that finishes on another post adds nothing to it', await page.locator( '#minn-editor-body figure.wp-block-audio' ).count() === 0, '' );
+		t.check( 'and the picker is gone', await page.locator( '#minn-picker-file' ).count() === 0, '' );
+		const thirdRaw = ( await rest( `wp/v2/posts/${ third }?context=edit&_fields=content` ) ).content.raw;
+		const otherRaw2 = ( await rest( `wp/v2/posts/${ other }?context=edit&_fields=content` ) ).content.raw;
+		t.check( 'nothing is saved into either post', ! /wp:audio|minn-late-pick/.test( thirdRaw + otherRaw2 ), ( thirdRaw + otherRaw2 ).slice( 0, 300 ) );
+		t.check( 'the file stays in the media library', !! ( await rest( `wp/v2/media/${ latePickRes.id }?_fields=id` ) ).id, '' );
 	} finally {
+		if ( third ) await deletePost( page, third ).catch( () => {} );
 		if ( other ) await deletePost( page, other ).catch( () => {} );
 		await deletePost( page, id ).catch( () => {} );
 		for ( const m of uploaded ) await rest( `wp/v2/media/${ m }?force=true`, 'DELETE' ).catch( () => {} );
