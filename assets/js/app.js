@@ -35530,6 +35530,125 @@
 		if ( ! ( opts && opts.silent ) ) scheduleAutosave();
 	}
 
+	/* Lines of ACF copy. A textarea that stores one item per line (a
+	 * checklist) or paragraphs split by blank lines is typed over line by
+	 * line, each line its own run. Enter splits the line at the caret into
+	 * a new line, Backspace at a line's start joins it to the line above,
+	 * and Backspace in an empty line removes it. The stored value is
+	 * rewritten through the run's own splice, then the block re-renders and
+	 * the caret lands back in the line it belongs in. Runs that carry
+	 * shortcode tokens stay single-line (their caret offsets are not plain
+	 * text). */
+	function islandLineRun( runEl ) {
+		const island = islandOf( runEl );
+		const arm = island && island._minnRuns;
+		if ( ! arm ) return null;
+		const i = arm.spans.indexOf( runEl );
+		const r = i >= 0 ? arm.runs[ i ] : null;
+		if ( ! r || ! r.slice || ! r.key || runEl.querySelector( '.minn-sc-token' ) ) return null;
+		const ed = state.editor;
+		const idx = parseInt( island.dataset.island, 10 );
+		if ( ! ed || ! ed.islands || ! Number.isFinite( idx ) || ed.islands[ idx ] == null ) return null;
+		if ( ed.lockState === 'taken' || ed.lockState === 'blocked' ) return null;
+		const parts = blockParts( arm.base );
+		const df = parts && dataFormFor( parts.name );
+		const data = df && parts.attrs && typeof parts.attrs[ df.attr ] === 'object' ? parts.attrs[ df.attr ] : null;
+		const stored = data && data[ r.key ];
+		if ( typeof stored !== 'string' || stored.indexOf( '\n' ) < 0 ) return null;
+		const siblings = arm.spans.map( ( sp, j ) => j ).filter( ( j ) => arm.runs[ j ].key === r.key && arm.runs[ j ].slice ).sort( ( a, b ) => arm.runs[ a ].start - arm.runs[ b ].start );
+		return { island, arm, i, r, idx, line: siblings.indexOf( i ), sep: /\n[ \t]*\n/.test( stored ) ? '\n\n' : '\n', paragraphs: /\n[ \t]*\n/.test( stored ) };
+	}
+
+	function caretOffsetIn( el ) {
+		const sel = window.getSelection();
+		if ( ! sel.rangeCount ) return null;
+		const range = sel.getRangeAt( 0 );
+		if ( ! el.contains( range.startContainer ) || ! el.contains( range.endContainer ) ) return null;
+		const pre = document.createRange();
+		pre.selectNodeContents( el );
+		pre.setEnd( range.startContainer, range.startOffset );
+		return { start: pre.toString().length, end: pre.toString().length + range.toString().length };
+	}
+
+	// After a line edit re-renders the block: the caret goes into line `line`
+	// of field `key`, at `offset` (null selects the whole line, so typing
+	// replaces a placeholder; -1 means the end).
+	function placeLineCaret( island, key, line, offset ) {
+		const arm = island && island._minnRuns;
+		if ( ! arm ) return;
+		const order = arm.spans.map( ( sp, j ) => j ).filter( ( j ) => arm.runs[ j ].key === key && arm.runs[ j ].slice ).sort( ( a, b ) => arm.runs[ a ].start - arm.runs[ b ].start );
+		const span = arm.spans[ order[ Math.max( 0, Math.min( line, order.length - 1 ) ) ] ];
+		if ( ! span ) return;
+		span.focus();
+		const text = span.firstChild && span.firstChild.nodeType === 3 ? span.firstChild : null;
+		const r = document.createRange();
+		if ( ! text || offset === null ) {
+			r.selectNodeContents( span );
+		} else {
+			const at = offset < 0 ? text.length : Math.min( offset, text.length );
+			r.setStart( text, at );
+			r.collapse( true );
+		}
+		const sel = window.getSelection();
+		sel.removeAllRanges();
+		sel.addRange( r );
+	}
+
+	function rewriteLineRun( lr, value, caret ) {
+		const { island, arm, i, r, idx } = lr;
+		commitIslandRuns( island, { silent: true } );
+		const keep = r.value;
+		r.value = value;
+		const next = ( arm.splice || spliceTextRuns )( arm.base, arm.runs );
+		r.value = keep;
+		state.editor.dirty = true;
+		replaceIsland( idx, island, next, { quiet: true, then: () => placeLineCaret( island, r.key, caret.line, caret.offset ) } );
+	}
+
+	function splitLineRun( runEl ) {
+		const lr = islandLineRun( runEl );
+		if ( ! lr ) return false;
+		const text = runSourceText( runEl ).replace( /\u00a0/g, ' ' );
+		const at = caretOffsetIn( runEl );
+		if ( ! at ) return false;
+		const before = text.slice( 0, at.start ).replace( /\s+$/, '' );
+		const after = text.slice( at.end ).replace( /^\s+/, '' );
+		const blank = lr.paragraphs ? __( 'New paragraph' ) : __( 'New item' );
+		// A line split at either end leaves one side empty; empty lines
+		// render nothing, so the new side starts as a selected placeholder.
+		if ( ! before ) {
+			rewriteLineRun( lr, blank + lr.sep + after, { line: lr.line, offset: null } );
+		} else {
+			rewriteLineRun( lr, before + lr.sep + ( after || blank ), { line: lr.line + 1, offset: after ? 0 : null } );
+		}
+		return true;
+	}
+
+	function joinLineRun( runEl ) {
+		const lr = islandLineRun( runEl );
+		if ( ! lr || lr.line < 1 ) return false;
+		const at = caretOffsetIn( runEl );
+		if ( ! at || at.start !== 0 || at.end !== 0 ) return false;
+		const { arm, r } = lr;
+		const order = arm.spans.map( ( sp, j ) => j ).filter( ( j ) => arm.runs[ j ].key === r.key && arm.runs[ j ].slice ).sort( ( a, b ) => arm.runs[ a ].start - arm.runs[ b ].start );
+		const prevSpan = arm.spans[ order[ lr.line - 1 ] ];
+		const prevRun = arm.runs[ order[ lr.line - 1 ] ];
+		if ( ! prevSpan || ! prevRun || prevSpan.querySelector( '.minn-sc-token' ) ) return false;
+		// The two lines become one: the stored text between them (the line
+		// break, and any blank or unarmed line) goes, so the join is one run
+		// spanning both slices.
+		commitIslandRuns( lr.island, { silent: true } );
+		const prevText = runSourceText( prevSpan ).replace( /\u00a0/g, ' ' ).replace( /\s+$/, '' );
+		const cur = runSourceText( runEl ).replace( /\u00a0/g, ' ' ).trim();
+		const joined = cur ? prevText + ' ' + cur : prevText;
+		const merged = { start: prevRun.start, end: r.end, pre: '', post: '', text: null, value: joined, key: r.key, slice: true, src: true };
+		const runs = arm.runs.filter( ( x ) => x !== r && x !== prevRun ).concat( merged ).sort( ( a, b ) => a.start - b.start );
+		const next = ( arm.splice || spliceTextRuns )( arm.base, runs );
+		state.editor.dirty = true;
+		replaceIsland( lr.idx, lr.island, next, { quiet: true, then: () => placeLineCaret( lr.island, r.key, lr.line - 1, prevText.length + ( cur ? 1 : 0 ) ) } );
+		return true;
+	}
+
 	// Live-field islands (shortcode/details/buttons) — never overwrite with a
 	// server render; their DOM is the source of truth until commit.
 	function isLiveFieldIsland( island ) {
@@ -41678,8 +41797,17 @@
 						}
 					}
 					// Enter would insert <br><br> inside the run (probed) — and
-					// splitting into new blocks is out of scope by design.
+					// splitting into new blocks is out of scope by design. In a
+					// line of ACF copy (a checklist, paragraphs) it starts a new
+					// line of the same field instead.
 					if ( e.key === 'Enter' && ! appShortcut ) {
+						e.preventDefault();
+						e.stopPropagation();
+						if ( ! e.shiftKey && ! e.altKey ) splitLineRun( runEl );
+						return;
+					}
+					// Backspace at a line's start joins it to the line above.
+					if ( e.key === 'Backspace' && ! appShortcut && ! e.altKey && ! e.shiftKey && joinLineRun( runEl ) ) {
 						e.preventDefault();
 						e.stopPropagation();
 						return;
@@ -45706,7 +45834,7 @@
 
 	// Regenerate an island's stored markup wholesale (embed URL change,
 	// gallery re-pick) and refresh its preview from a server render.
-	function replaceIsland( idx, islandEl, template ) {
+	function replaceIsland( idx, islandEl, template, opts = {} ) {
 		const ed = state.editor;
 		if ( ! ed || ! ed.islands || ed.islands[ idx ] == null ) return;
 		ed.islands[ idx ] = template;
@@ -45734,9 +45862,10 @@
 				const body = islandEl && islandEl.closest( '.minn-editor-body' );
 				if ( body ) armIslandTextRuns( body, ed );
 				updateEditorStats();
+				if ( typeof opts.then === 'function' ) opts.then();
 			} )
 			.catch( () => {} );
-		toast( __( 'Block updated' ) );
+		if ( ! opts.quiet ) toast( __( 'Block updated' ) );
 		scheduleAutosave();
 	}
 

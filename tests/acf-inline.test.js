@@ -20,7 +20,8 @@
  * true/false fields as switches. A value that reads the same as other
  * text, or one the template never reads (static copy that happens to match
  * it), stays sidebar-only. A textarea shown one line per list item arms each
- * line on its own. A run inside a link takes the click instead of following
+ * line on its own: Enter starts a new line (a selected placeholder), Backspace
+ * at a line's start joins it to the line above and removes an empty line. A run inside a link takes the click instead of following
  * the link.
  * A value ACF's own inline editing stored entity-encoded ("&amp;") pairs on
  * the text it shows and stays byte-identical until typed over.
@@ -297,6 +298,36 @@ const block = ( data ) => {
 		await typeInto( 1, 'Second point', 'Second edited' );
 		const raw1d = await save( ( r ) => ( dataOf( r, 1 ) || {} ).points === 'First point\nSecond edited' );
 		t.check( 'a list line saves alone', ( dataOf( raw1d, 1 ) || {} ).points === 'First point\nSecond edited', JSON.stringify( ( dataOf( raw1d, 1 ) || {} ).points ) );
+
+		// Enter in a list line starts a new line of the same field: a
+		// selected placeholder that typing replaces.
+		const pointsOf = ( raw ) => ( dataOf( raw, 1 ) || {} ).points;
+		const selected = () => page.evaluate( () => window.getSelection().toString() );
+		await caretEnd( 1, 'Second edited' );
+		await page.keyboard.press( 'Enter' );
+		await page.waitForFunction( () => [ ...document.querySelectorAll( '.minn-island-run' ) ].some( ( s ) => s.textContent.trim() === 'New item' ), null, { timeout: 8000 } ).catch( () => {} );
+		t.check( 'Enter in a list line adds a selected placeholder line', ( await selected() ) === 'New item', await selected() );
+		await page.keyboard.type( 'Third point' );
+		const raw1j = await save( ( r ) => pointsOf( r ) === 'First point\nSecond edited\nThird point' );
+		t.check( 'the new line saves as its own line', pointsOf( raw1j ) === 'First point\nSecond edited\nThird point', JSON.stringify( pointsOf( raw1j ) ) );
+
+		// Backspace at a line's start joins it to the line above.
+		await clickAt( island( 1 ).locator( '.minn-island-run', { hasText: 'Third point' } ).first() );
+		await page.keyboard.press( 'Meta+ArrowLeft' );
+		await page.keyboard.press( 'Backspace' );
+		const raw1k = await save( ( r ) => pointsOf( r ) === 'First point\nSecond edited Third point' );
+		t.check( 'Backspace at a line start joins the lines', pointsOf( raw1k ) === 'First point\nSecond edited Third point', JSON.stringify( pointsOf( raw1k ) ) );
+
+		// An emptied line goes with one more Backspace.
+		await page.waitForFunction( () => [ ...document.querySelectorAll( '.minn-island-run' ) ].some( ( s ) => s.textContent.trim() === 'Second edited Third point' ), null, { timeout: 8000 } ).catch( () => {} );
+		await caretEnd( 1, 'Second edited Third point' );
+		await page.keyboard.press( 'Enter' );
+		await page.waitForFunction( () => window.getSelection().toString() === 'New item', null, { timeout: 8000 } ).catch( () => {} );
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.press( 'Backspace' );
+		const raw1l = await save( ( r ) => pointsOf( r ) === 'First point\nSecond edited Third point' );
+		t.check( 'Backspace in an empty line removes it', pointsOf( raw1l ) === 'First point\nSecond edited Third point', JSON.stringify( pointsOf( raw1l ) ) );
+		t.check( 'a single-line field still ignores Enter', ( dataOf( raw1l, 1 ) || {} ).headline === 'Bravo headline [sic]' );
 
 		await typeInto( 1, 'Body copy bravo', 'Fresh body & more' );
 		const raw2 = await save( ( r ) => ( dataOf( r, 1 ) || {} ).body === 'Fresh body & more' );
