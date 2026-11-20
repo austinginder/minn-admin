@@ -629,10 +629,10 @@ add_action( 'rest_api_init', function () {
 				// running AutoTune session is building: their delete ajax
 				// asks both.
 				if ( minn_admin_duplicator_is_v5() ) {
-					if ( ! class_exists( '\Duplicator\Controllers\PackagesPageController' ) || ! \Duplicator\Controllers\PackagesPageController::canDeleteBackup( $package ) ) {
+					if ( ! method_exists( '\Duplicator\Controllers\PackagesPageController', 'canDeleteBackup' ) || ! \Duplicator\Controllers\PackagesPageController::canDeleteBackup( $package ) ) {
 						return new WP_Error( 'rest_forbidden', __( 'Duplicator does not allow deleting this backup.', 'minn-admin' ), array( 'status' => 403 ) );
 					}
-					if ( class_exists( '\Duplicator\Package\AutoTune\AutoTuneManager' ) ) {
+					if ( method_exists( '\Duplicator\Package\AutoTune\AutoTuneManager', 'assertPackageDestructiveActionAllowed' ) ) {
 						try {
 							\Duplicator\Package\AutoTune\AutoTuneManager::assertPackageDestructiveActionAllowed( $package );
 						} catch ( \Throwable $e ) {

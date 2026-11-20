@@ -102,9 +102,11 @@ A few properties worth knowing before auditing (details in
   removal that carries power, and a powerful account's login, password,
   email or password-reset key each need the caller's own capability, the
   one WordPress asks on its own screens. Names are matched without regard
-  to case or trailing spaces, as MySQL matches them, and a name with a
-  byte outside printable ASCII (MySQL's default collation also ignores
-  accents and width) is held to the strictest gate its kind of row has. A refusal answers 403
+  to case or trailing spaces, as MySQL matches them. MySQL's default
+  collation also ignores accents and width, which no folding can follow
+  in full, so an option or user setting named with a byte outside
+  printable ASCII is refused while the fence is up, and a network setting
+  so named needs the network's owner. A refusal answers 403
   `minn_write_fenced` and logs one line,
   `minn_write_fenced user= route= refused=`. The main network's super
   admin (`Minn_Admin::install_owner()`) is not fenced. Writes made with raw
@@ -116,8 +118,9 @@ A few properties worth knowing before auditing (details in
   licence paste puts back the licence rows the vendor's call changed, and
   a licence change clears the licence check caches some vendors keep in
   options. A refused account change is put back after core has acted on
-  it (a password set through `wp_set_password()` included), so a
-  listener on `wp_set_password` has already run and the "your
+  it (a password set through `wp_set_password()` included; before
+  WordPress 6.7 that action carries no earlier hash, so such a change is
+  refused but stays), so a listener on `wp_set_password` has already run and the "your
   password or email changed" notice may still go out; no Minn route below
   `edit_user` reaches that write, so the fence there is a backstop. A role
   grant is judged by what the role can do when it is granted; making that
@@ -307,7 +310,11 @@ A few properties worth knowing before auditing (details in
   them; a value sent back as the panel served it is left as stored. A settings
   save carrying a value the plugin refuses (Perfmatters' raw-code fields
   without `unfiltered_html`, an ACF options page) is refused whole before
-  anything is written. A preview made from a real entry fills the
+  anything is written. ACF values pass ACF's own field validation
+  (`acf_validate_value()`) where ACF's screens run it: an options page, a
+  published post, an attachment. A repeater or flexible row is judged by
+  its count and layouts there, its sub values by Minn's own parsing only,
+  and the whole-form `acf/validate_save_post` hook does not run. A preview made from a real entry fills the
   submitter's account fields only as far as the vendor's own entry screen
   shows them, and their profile only for someone who may list users.
 - Mail logs show a password reset link's key only to someone who may

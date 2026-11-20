@@ -2383,7 +2383,7 @@ function minn_admin_acf_relation_preserve( $field, $value, $stored, $sent = null
  * @return string ACF's message when it refuses the value, '' otherwise.
  */
 function minn_admin_acf_invalid( $field, $value ) {
-	if ( ! function_exists( 'acf_validate_value' ) || ! function_exists( 'acf_get_validation_errors' ) ) {
+	if ( ! function_exists( 'acf_validate_value' ) || ! function_exists( 'acf_get_validation_errors' ) || ! function_exists( 'acf_reset_validation_errors' ) ) {
 		return '';
 	}
 	$def = minn_admin_acf_definition( $field );
@@ -2395,6 +2395,23 @@ function minn_admin_acf_invalid( $field, $value ) {
 		'label'    => '',
 		'required' => 0,
 	);
+	// A row carries every sub, stored ones and blank fills included, where
+	// ACF's form leaves out the subs its conditions hide (its validators
+	// skip a sub that is not set), so a hidden required sub would refuse an
+	// edit ACF accepts. Rows are judged by their count and layouts alone;
+	// a group's subs are each validated where they are flattened, or not.
+	$type = (string) ( $def['type'] ?? '' );
+	if ( in_array( $type, array( 'group', 'clone' ), true ) ) {
+		return '';
+	}
+	if ( in_array( $type, array( 'repeater', 'flexible_content' ), true ) && is_array( $value ) ) {
+		$value = array_map(
+			static function ( $row ) {
+				return is_array( $row ) ? array_intersect_key( $row, array_flip( array( 'acf_fc_layout', 'acf_fc_layout_disabled' ) ) ) : array();
+			},
+			$value
+		);
+	}
 	$input = 'acf[' . $def['key'] . ']';
 	acf_reset_validation_errors();
 	$ok     = acf_validate_value( $value, $def, $input );
@@ -2431,8 +2448,9 @@ function minn_admin_acf_write_values( $post_id, $values ) {
 	$refused = array();
 	$why     = array();
 	// ACF's post screen validates only a save that leaves the post published
-	// (a draft may be saved incomplete); the same rule here.
-	$validate = 'publish' === get_post_status( $post_id );
+	// (a draft may be saved incomplete); its attachment screen validates
+	// every save. The same rules here.
+	$validate = 'publish' === get_post_status( $post_id ) || 'attachment' === get_post_type( $post_id );
 	foreach ( $values as $name => $value ) {
 		if ( ! isset( $allowed[ $name ] ) ) {
 			continue;

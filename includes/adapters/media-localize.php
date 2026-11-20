@@ -153,6 +153,11 @@ function minn_admin_localize_host_ok( $url ) {
  * @return string|WP_Error Temp file path.
  */
 function minn_admin_localize_download( $url ) {
+	// Only curl takes the pin, so without it nothing is fetched at all: the
+	// request alone, to wherever the host resolves by then, is the harm.
+	if ( ! function_exists( 'curl_init' ) || ! defined( 'CURLOPT_RESOLVE' ) ) {
+		return new WP_Error( 'minn_unpinned_fetch', __( 'This server cannot fetch images safely without the PHP curl extension.', 'minn-admin' ) );
+	}
 	$pins = array();
 	$pin  = function ( $u ) use ( &$pins ) {
 		$ips = minn_admin_localize_resolve( $u );

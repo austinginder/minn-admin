@@ -229,8 +229,8 @@ $manifest = array(
 	'wpforms'                => array( 'options' => array_fill_keys( array( 'wpforms_paypal_commerce_connections', 'wpforms_providers', 'wpforms_connect' ), array() ) ),
 	'bricks'                 => array( 'options' => array( 'bricks_global_settings' => array() ) ),
 	'autoptimize'            => array( 'options' => array( 'autoptimize_ccss_key' => array() ) ),
-	'google-analytics-for-wordpress'    => array( 'options' => array_fill_keys( array( 'monsterinsights_connect', 'monsterinsights_connect_token', 'monsterinsights_site_profile', 'monsterinsights_network_profile', 'monsterinsights_site_tt', 'monsterinsights_network_tt' ), array() ) ),
-	'google-analytics-dashboard-for-wp' => array( 'options' => array_fill_keys( array( 'exactmetrics_connect', 'exactmetrics_connect_token', 'exactmetrics_site_profile', 'exactmetrics_network_profile', 'exactmetrics_site_tt', 'exactmetrics_network_tt' ), array() ) ),
+	'google-analytics-for-wordpress'    => array( 'options' => array_fill_keys( array( 'monsterinsights_connect', 'monsterinsights_connect_token', 'monsterinsights_site_profile', 'monsterinsights_network_profile', 'monsterinsights_site_tt', 'monsterinsights_network_tt', '_transient_monsterinsights_onboarding_key' ), array() ) ),
+	'google-analytics-dashboard-for-wp' => array( 'options' => array_fill_keys( array( 'exactmetrics_connect', 'exactmetrics_connect_token', 'exactmetrics_site_profile', 'exactmetrics_network_profile', 'exactmetrics_site_tt', 'exactmetrics_network_tt', '_transient_exactmetrics_onboarding_key' ), array() ) ),
 	'wp-mail-smtp'           => array( 'options' => array_fill_keys( array( 'wp_mail_smtp_connect', 'wp_mail_smtp_email_detective_site_token', '_transient_wp_mail_smtp_sendlayer_quick_connect_challenge_secret', '_transient_wp_mail_smtp_setup_wizard_token' ), array() ) ),
 	'filebird'               => array( 'options' => array( 'fbv_rest_api_key' => array() ) ),
 	'really-simple-ssl'      => array(

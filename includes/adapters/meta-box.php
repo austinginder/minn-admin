@@ -121,8 +121,11 @@ function minn_admin_meta_box_boxes_for( $post_type, $post_id = 0 ) {
 		// MB Include Exclude reads the post from the edit screen's request,
 		// which a Minn request does not carry: its include rules hide the box
 		// here, and its exclude rules would show it on the very posts it was
-		// kept off. A box with exclude rules stays in wp-admin.
-		if ( ! empty( $mb->meta_box['exclude'] ) && ( class_exists( 'MB_Include_Exclude' ) || has_filter( 'rwmb_show' ) ) ) {
+		// kept off. A box with exclude rules about the post stays in wp-admin;
+		// rules about the user need no post and are judged by the filter.
+		$exclude = is_array( $mb->meta_box['exclude'] ?? null ) ? $mb->meta_box['exclude'] : array();
+		$by_post = array_diff( array_map( 'strtolower', array_keys( $exclude ) ), array( 'relation', 'user_role', 'user_id', 'edited_user_role', 'edited_user_id' ) );
+		if ( $by_post && ( class_exists( 'MB_Include_Exclude' ) || has_filter( 'rwmb_show' ) ) ) {
 			continue;
 		}
 		// Honour rwmb_show filters (capability / context gates).

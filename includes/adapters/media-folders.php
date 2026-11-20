@@ -97,7 +97,7 @@ add_action( 'rest_api_init', function () {
 			try {
 				$raw = call_user_func( $p['folders'] );
 			} catch ( \Throwable $e ) {
-				return new WP_Error( 'minn_folders_failed', $e->getMessage(), array( 'status' => 500 ) );
+				return new WP_Error( 'minn_folders_failed', __( 'The folders could not be read.', 'minn-admin' ), array( 'status' => 500 ) );
 			}
 			$rows = array();
 			foreach ( (array) $raw as $f ) {
@@ -182,7 +182,7 @@ add_action( 'rest_api_init', function () {
 				// answers 404 for 0 before the handler runs.
 				$ids = call_user_func( $p['ids'], (int) Minn_Admin::path_param( $req, 'folder' ) );
 			} catch ( \Throwable $e ) {
-				return new WP_Error( 'minn_folder_ids_failed', $e->getMessage(), array( 'status' => 500 ) );
+				return new WP_Error( 'minn_folder_ids_failed', __( 'The folders could not be read.', 'minn-admin' ), array( 'status' => 500 ) );
 			}
 			if ( is_wp_error( $ids ) ) {
 				return $ids;
@@ -262,7 +262,7 @@ add_action( 'rest_api_init', function () {
 				// viewed), for providers whose own move removes only that one.
 				$result = call_user_func( $p['move'], (int) $req['folder'], $ids, max( 0, (int) $req->get_param( 'from' ) ) );
 			} catch ( \Throwable $e ) {
-				return new WP_Error( 'minn_move_failed', $e->getMessage(), array( 'status' => 500 ) );
+				return new WP_Error( 'minn_move_failed', __( 'The files could not be moved.', 'minn-admin' ), array( 'status' => 500 ) );
 			}
 			if ( is_wp_error( $result ) ) {
 				return $result;

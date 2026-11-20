@@ -185,7 +185,7 @@ $drop_users = $once( static function () use ( &$users ) {
 				update_option( "minn_v050rc_\xC3\xA9", 'ok' );
 			} );
 		} );
-		$check( 'R9 control: an administrator\'s accented option name still lands', 'ok' === get_option( "minn_v050rc_\xC3\xA9" ) );
+		$check( 'R9 an accented option name is refused even for an administrator (no row has one)', false === get_option( "minn_v050rc_\xC3\xA9" ) );
 	} finally {
 		delete_option( 'minn_v050rc_probe' );
 		delete_option( "minn_v050rc_\xC3\xA9" );
@@ -472,6 +472,18 @@ $drop_users = $once( static function () use ( &$users ) {
 			array( 'key' => "field_{$p}_num", 'name' => "{$p}_num", 'label' => 'Discount', 'type' => 'number', 'min' => 0, 'max' => 50 ),
 			array( 'key' => "field_{$p}_mail", 'name' => "{$p}_mail", 'label' => 'Reply to', 'type' => 'email' ),
 			array( 'key' => "field_{$p}_req", 'name' => "{$p}_req", 'label' => 'Required', 'type' => 'text', 'required' => 1 ),
+			array(
+				'key'        => "field_{$p}_rows",
+				'name'       => "{$p}_rows",
+				'label'      => 'Buttons',
+				'type'       => 'repeater',
+				'min'        => 1,
+				'sub_fields' => array(
+					array( 'key' => "field_{$p}_has", 'name' => 'has', 'label' => 'Has button', 'type' => 'true_false' ),
+					array( 'key' => "field_{$p}_title", 'name' => 'title', 'label' => 'Title', 'type' => 'text' ),
+					array( 'key' => "field_{$p}_url", 'name' => 'url', 'label' => 'Button URL', 'type' => 'text', 'required' => 1, 'conditional_logic' => array( array( array( 'field' => "field_{$p}_has", 'operator' => '==', 'value' => '1' ) ) ) ),
+				),
+			),
 		);
 	};
 	acf_add_local_field_group( array( 'key' => 'group_minn_v050rc_post', 'title' => 'Minn v050 rc post', 'fields' => $fields( 'minn_v050p' ), 'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'post' ) ) ) ) );
@@ -493,6 +505,7 @@ $drop_users = $once( static function () use ( &$users ) {
 	} );
 	try {
 		update_field( 'field_minn_v050p_num', 10, $pid );
+		update_field( 'field_minn_v050p_rows', array( array( 'field_minn_v050p_has' => 0, 'field_minn_v050p_title' => 'Row', 'field_minn_v050p_url' => '' ) ), $pid );
 		update_field( 'field_minn_v050p_req', 'kept', $pid );
 		$as( $author, static function () use ( $check, $call, $pid, $dpid ) {
 			list( $st, $d ) = $call( 'POST', "/wp/v2/posts/{$pid}", array( 'minn_acf' => array( 'minn_v050p_num' => '9999', 'minn_v050p_mail' => 'not-an-email', 'minn_v050p_req' => '' ) ) );
@@ -501,6 +514,13 @@ $drop_users = $once( static function () use ( &$users ) {
 			$check( 'R2 and cannot clear a required field', 'kept' === get_post_meta( $pid, 'minn_v050p_req', true ), (string) get_post_meta( $pid, 'minn_v050p_req', true ) );
 			// The post is saved; the refusal rides on its answer.
 			$check( 'R2 the refusal is named with ACF\'s message', false !== strpos( wp_json_encode( $d ), 'lower than 50' ), $st . ' ' . substr( wp_json_encode( $d ), -400 ) );
+			// A row whose required sub is hidden by its condition, as ACF's
+			// own form leaves it unsent: editing the row still saves.
+			list( $st_rows ) = $call( 'POST', "/wp/v2/posts/{$pid}", array( 'minn_acf' => array( 'minn_v050p_rows' => array( array( '__idx' => 0, 'values' => array( 'title' => 'Edited' ) ) ) ) ) );
+			$check( 'R2 control: a repeater row with a hidden required sub still saves', 'Edited' === get_post_meta( $pid, 'minn_v050p_rows_0_title', true ), $st_rows . ' ' . wp_json_encode( get_post_meta( $pid, 'minn_v050p_rows_0_title', true ) ) );
+			// ACF's server check counts rows against min (max is its form's).
+			$call( 'POST', "/wp/v2/posts/{$pid}", array( 'minn_acf' => array( 'minn_v050p_rows' => array() ) ) );
+			$check( 'R2 a repeater emptied below its minimum rows is refused', 1 === (int) get_post_meta( $pid, 'minn_v050p_rows', true ), wp_json_encode( get_post_meta( $pid, 'minn_v050p_rows', true ) ) );
 			list( $st2 ) = $call( 'POST', "/wp/v2/posts/{$pid}", array( 'minn_acf' => array( 'minn_v050p_num' => '25' ) ) );
 			$check( 'R2 control: a valid value saves', '25' === (string) get_post_meta( $pid, 'minn_v050p_num', true ), $st2 . ' ' . get_post_meta( $pid, 'minn_v050p_num', true ) );
 			$call( 'POST', "/wp/v2/posts/{$dpid}", array( 'minn_acf' => array( 'minn_v050p_num' => '9999' ) ) );

@@ -72,7 +72,7 @@ add_action( 'rest_api_init', function () {
 			try {
 				$metadata = $regenerator->regenerate( array( 'only_regenerate_missing_thumbnails' => false ) );
 			} catch ( \Throwable $e ) {
-				return new WP_Error( 'minn_regen_failed', $e->getMessage(), array( 'status' => 500 ) );
+				return new WP_Error( 'minn_regen_failed', __( 'The thumbnails could not be regenerated.', 'minn-admin' ), array( 'status' => 500 ) );
 			}
 			if ( is_wp_error( $metadata ) ) {
 				$metadata->add_data( array( 'status' => 400 ) );

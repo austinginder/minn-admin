@@ -269,11 +269,12 @@ class Minn_Admin {
 	 * (e.g. x.com before the provider fix) sticks forever. Refresh the
 	 * caches whenever a post is saved through REST, the way that hook does:
 	 * cache_oembed() refetches only an entry older than core's oEmbed TTL
-	 * (a day). Core stores a failure with no time, which reads as expired
-	 * on every pass, so each failure left here gets one: without it any
-	 * author could make the site fetch as many outside URLs as a post
-	 * holds, as often as they save. A failure is still retried once the
-	 * day is up.
+	 * (a day). Core stores a failure with no time and never renews the time
+	 * of an entry whose refetch fails, which then reads as expired on every
+	 * pass, so each entry this pass leaves without a current time gets one:
+	 * without it any author could make the site fetch as many outside URLs
+	 * as a post holds, as often as they save. A failure is still retried
+	 * once a day.
 	 */
 	public static function register_oembed_refresh() {
 		foreach ( get_post_types( array( 'show_in_rest' => true ), 'objects' ) as $type ) {
@@ -287,11 +288,11 @@ class Minn_Admin {
 		}
 		$GLOBALS['wp_embed']->cache_oembed( $post->ID );
 		foreach ( get_post_meta( $post->ID ) as $key => $values ) {
-			if ( 0 !== strpos( $key, '_oembed_' ) || 0 === strpos( $key, '_oembed_time_' ) || ! in_array( '{{unknown}}', (array) $values, true ) ) {
+			if ( 0 !== strpos( $key, '_oembed_' ) || 0 === strpos( $key, '_oembed_time_' ) ) {
 				continue;
 			}
 			$time_key = '_oembed_time_' . substr( $key, strlen( '_oembed_' ) );
-			if ( '' === (string) get_post_meta( $post->ID, $time_key, true ) ) {
+			if ( (int) get_post_meta( $post->ID, $time_key, true ) < time() - DAY_IN_SECONDS ) {
 				update_post_meta( $post->ID, $time_key, time() );
 			}
 		}

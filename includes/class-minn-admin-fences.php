@@ -341,6 +341,26 @@ class Minn_Admin_Fences {
 		}
 		self::$refused[] = $option;
 		$name = self::site_name( $option );
+		// A name no folding here maps (accents, width) may have taken either
+		// kept row: put back whichever is gone.
+		if ( self::exotic( $option ) ) {
+			foreach ( array( 'site_admins', 'active_sitewide_plugins' ) as $kept ) {
+				if ( ! isset( self::$network_was[ $kept ] ) || false === self::$network_was[ $kept ] || (int) self::$network_was['network'] !== (int) $network_id ) {
+					continue;
+				}
+				wp_cache_delete( $network_id . ':' . $kept, 'site-options' );
+				wp_cache_delete( $network_id . ':notoptions', 'site-options' );
+				if ( false === get_network_option( $network_id, $kept, false ) ) {
+					$value = self::$network_was[ $kept ];
+					self::restore(
+						function () use ( $kept, $value, $network_id ) {
+							add_network_option( $network_id, $kept, $value );
+						}
+					);
+				}
+			}
+			return;
+		}
 		if ( isset( self::$network_was[ $name ] ) && (int) self::$network_was['network'] === (int) $network_id && false !== self::$network_was[ $name ] ) {
 			$value = self::$network_was[ $name ];
 			// Core cleared the cache under the spelling it was handed; the
@@ -365,8 +385,9 @@ class Minn_Admin_Fences {
 	 * collations also ignore accents and width (utf8mb4_unicode_520_ci
 	 * matches 'users_can_régister' to users_can_register, 'wp_cäpabilities'
 	 * to wp_capabilities), which no folding here can follow in full, and no
-	 * core or plugin row that carries power has such a name: one is held to
-	 * the strictest gate its kind of row has.
+	 * core or plugin row has such a name: while a fence is up, an option or
+	 * user setting so named is refused, and a network setting so named needs
+	 * the network's owner.
 	 */
 	private static function exotic( $name ) {
 		return 1 === preg_match( '/[^\x20-\x7e]/', (string) $name );
@@ -430,14 +451,20 @@ class Minn_Admin_Fences {
 	public static function password_set( $password, $user_id, $old = null ) {
 		unset( $password );
 		$user_id = (int) $user_id;
-		if ( ! $user_id || ! self::armed() || current_user_can( 'edit_user', $user_id ) || ! $old instanceof WP_User ) {
+		if ( ! $user_id || ! self::armed() || current_user_can( 'edit_user', $user_id ) ) {
 			return;
 		}
-		if ( ! is_super_admin( $user_id ) && ! self::empowers( (array) $old->caps ) ) {
+		$who = $old instanceof WP_User ? $old : get_userdata( $user_id );
+		if ( ! $who || ( ! is_super_admin( $user_id ) && ! self::empowers( (array) $who->caps ) ) ) {
 			return;
 		}
 		global $wpdb;
 		self::$refused[] = 'user_pass';
+		// Before WordPress 6.7 the action carries no earlier account, so
+		// there is no hash to put back: the request is still refused.
+		if ( ! $old instanceof WP_User ) {
+			return;
+		}
 		self::restore(
 			function () use ( $wpdb, $user_id, $old ) {
 				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -489,7 +516,7 @@ class Minn_Admin_Fences {
 		// to USERS_CAN_REGISTER lands on users_can_register.
 		$key = strtolower( (string) $option );
 		if ( self::exotic( $option ) ) {
-			return current_user_can( 'manage_options' ) && current_user_can( 'promote_users' ) && Minn_Admin::network_owner();
+			return false;
 		}
 		if ( isset( self::OPTIONS[ $key ] ) ) {
 			$need = self::OPTIONS[ $key ];
@@ -532,9 +559,6 @@ class Minn_Admin_Fences {
 		}
 		list( $kind, $stored ) = self::access_key( $key );
 		if ( '' === $kind && self::exotic( $key ) ) {
-			if ( self::may_promote( (int) $user_id ) ) {
-				return $check;
-			}
 			self::$refused[] = $key;
 			return false;
 		}

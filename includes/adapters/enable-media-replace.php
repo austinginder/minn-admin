@@ -135,7 +135,7 @@ function minn_admin_emr_replace( $req ) {
 			return new WP_Error( 'minn_emr_failed', __( 'The replace did not complete (error ', 'minn-admin' ) . (int) $err . ').', array( 'status' => 500 ) );
 		}
 	} catch ( \Throwable $e ) {
-		return new WP_Error( 'minn_emr_failed', $e->getMessage(), array( 'status' => 500 ) );
+		return new WP_Error( 'minn_emr_failed', __( 'The file could not be replaced.', 'minn-admin' ), array( 'status' => 500 ) );
 	}
 
 	clean_post_cache( $post_id );
