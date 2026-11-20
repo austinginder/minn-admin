@@ -385,7 +385,7 @@ class Minn_Admin_Fences {
 	 * collations also ignore accents and width (utf8mb4_unicode_520_ci
 	 * matches 'users_can_régister' to users_can_register, 'wp_cäpabilities'
 	 * to wp_capabilities), which no folding here can follow in full. While
-	 * a fence is up, a user setting so named is refused (none is real), an
+	 * a fence is up, a user setting so named is refused (Minn writes none), an
 	 * option so named needs every capability any fenced option asks, and a
 	 * network setting so named needs the network's owner.
 	 */

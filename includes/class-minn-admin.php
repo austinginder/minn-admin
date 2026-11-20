@@ -273,8 +273,9 @@ class Minn_Admin {
 	 * of an entry whose refetch fails, which then reads as expired on every
 	 * pass, so each entry this pass leaves without a current time gets one:
 	 * without it any author could make the site fetch as many outside URLs
-	 * as a post holds, as often as they save. A failure is still retried
-	 * once a day.
+	 * as a post holds, as often as they save. A failure is retried once
+	 * its time is past the site-wide TTL (a per-URL oembed_ttl filter is
+	 * not consulted here).
 	 */
 	public static function register_oembed_refresh() {
 		foreach ( get_post_types( array( 'show_in_rest' => true ), 'objects' ) as $type ) {

@@ -149,9 +149,11 @@ $drop_users = $once( static function () use ( &$users ) {
 		$check( 'R9 fixture users', false );
 		return;
 	}
-	$was_reg = get_option( 'users_can_register' );
-	$put     = $once( static function () use ( $was_reg ) {
+	$was_reg  = get_option( 'users_can_register' );
+	$was_role = get_option( 'default_role' );
+	$put      = $once( static function () use ( $was_reg, $was_role ) {
 		update_option( 'users_can_register', $was_reg );
+		update_option( 'default_role', $was_role );
 	} );
 	try {
 		update_option( 'users_can_register', '0' );
@@ -174,6 +176,22 @@ $drop_users = $once( static function () use ( &$users ) {
 		$caps = (array) get_user_meta( $victim, $wpdb->get_blog_prefix() . 'capabilities', true );
 		$check( 'R9 nor make a subscriber an administrator through an accented meta key', empty( $caps['administrator'] ), wp_json_encode( $caps ) );
 
+		// An admin-like role holding manage_options alone: the accented
+		// spelling asks at least what the plain name asks.
+		$opsonly = $make_user( 'editor' );
+		if ( $opsonly ) {
+			( new WP_User( $opsonly ) )->add_cap( 'manage_options' );
+			$as( $opsonly, static function () use ( $fenced ) {
+				$fenced( static function () {
+					update_option( "users_can_r\xC3\xA9gister", '1' );
+					update_option( "d\xC3\xA9fault_role", 'administrator' );
+				} );
+			} );
+			wp_cache_delete( 'alloptions', 'options' );
+			wp_cache_delete( 'users_can_register', 'options' );
+			wp_cache_delete( 'default_role', 'options' );
+			$check( 'R9 a manage_options-only role cannot reach registration or the default role through accented names', '0' === (string) get_option( 'users_can_register' ) && 'administrator' !== get_option( 'default_role' ), get_option( 'users_can_register' ) . ' ' . get_option( 'default_role' ) );
+		}
 		$as( $editor, static function () use ( $fenced ) {
 			$fenced( static function () {
 				update_option( 'minn_v050rc_probe', 'ok' );

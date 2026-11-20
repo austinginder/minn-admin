@@ -107,8 +107,9 @@ A few properties worth knowing before auditing (details in
   in full, so while the fence is up a user setting named with a byte
   outside printable ASCII is refused, an option so named needs every
   capability any fenced option asks (ACF keeps a non-Latin label's
-  letters in its field names), and a network setting so named needs the
-  network's owner. A refusal answers 403
+  letters in its field names, so on a network only a super admin saves
+  such an options field in Minn), and a network setting so named needs
+  the network's owner. A refusal answers 403
   `minn_write_fenced` and logs one line,
   `minn_write_fenced user= route= refused=`. The main network's super
   admin (`Minn_Admin::install_owner()`) is not fenced. Writes made with raw
