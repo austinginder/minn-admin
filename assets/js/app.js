@@ -2799,6 +2799,8 @@
 	// own text back in place of the editor-scoped copy.
 	function rtClipboardHtml( html ) {
 		const holder = inertParse( String( html || '' ) );
+		// Minn's own markers carry this page's token, which never leaves it.
+		dropPageMarkers( holder );
 		$$( '*', holder ).forEach( ( el ) => {
 			rtUnparkStyle( el );
 			rtUnparkFrame( el );
@@ -33316,7 +33318,7 @@
 		// and after the name, attributes ending "}" plus whitespace. A comment
 		// core reads as freeform HTML stays freeform here: read as a block,
 		// a save re-emitted it as a real one, with attributes kses never saw.
-		const re = /<!--\s+(\/)?wp:([a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)?)\s+((?:\{(?:(?!-->)[\s\S])*?\}\s+)?)(\/)?-->/g;
+		const re = /<!--[ \t\f\r\n]+(\/)?wp:([a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)?)[ \t\f\r\n]+((?:\{(?:(?!-->)[\s\S])*?\}[ \t\f\r\n]+)?)(\/)?-->/g;
 		const segments = [];
 		let depth = 0;
 		let segStart = 0;
@@ -33594,8 +33596,9 @@
 	// island chrome and server preview into the post. The caller islands
 	// it, so it saves its stored bytes.
 	const editableBlockHtml = ( seg ) => {
-		if ( 'html' === seg.name.replace( /^core\//, '' ) ) return rawBlockHtml( 'html', seg.raw, editableSegmentHtml( seg ) );
 		const html = editableSegmentHtml( seg );
+		if ( null === html ) return null;
+		if ( 'html' === seg.name.replace( /^core\//, '' ) ) return rawBlockHtml( 'html', seg.raw, html );
 		return rtSelfContained( html ) ? html : null;
 	};
 	// A copy of editor DOM that keeps each Custom HTML wrapper's record: the
@@ -33674,7 +33677,9 @@
 		// the next save (the list looked editable, the item attrs were
 		// never re-emitted).
 		if ( name === 'list' ) {
-			pre = pre.replace( /<!--\s*wp:list-item\s+(\{(?:(?!-->)[\s\S])*?\})\s*-->\s*(<li)([\s>])/g, ( m0, json, li, tail ) => {
+			// Core's delimiter grammar (see tokenizeBlocks): a looser comment
+			// is HTML to core, and stamped it became a real item's attributes.
+			pre = pre.replace( /<!--[ \t\f\r\n]+wp:list-item[ \t\f\r\n]+(\{(?:(?!-->)[\s\S])*?\})[ \t\f\r\n]+-->\s*(<li)([\s>])/g, ( m0, json, li, tail ) => {
 				try {
 					const a = JSON.parse( json );
 					if ( a && Object.keys( a ).length ) return `${ li } data-minn-attrs="${ esc( minnAttrsValue( a ) ) }"${ tail }`;
@@ -33684,7 +33689,7 @@
 			// A NESTED list's own comment attrs park the same way, so the
 			// recursive serializer re-emits them. Offset 0 is the segment's
 			// outer comment — that one stays with the carry logic below.
-			pre = pre.replace( /<!--\s*wp:list\s+(\{(?:(?!-->)[\s\S])*?\})\s*-->\s*(<(?:ul|ol))([\s>])/g, ( m0, json, open, tail, off ) => {
+			pre = pre.replace( /<!--[ \t\f\r\n]+wp:list[ \t\f\r\n]+(\{(?:(?!-->)[\s\S])*?\})[ \t\f\r\n]+-->\s*(<(?:ul|ol))([\s>])/g, ( m0, json, open, tail, off ) => {
 				if ( off === 0 ) return m0;
 				try {
 					const a = JSON.parse( json );
@@ -33711,6 +33716,8 @@
 			// marker back out and its page token would go out with the save.
 			const attrs = segmentAttrs( seg );
 			if ( attrs && Object.keys( attrs ).length ) {
+				// Nowhere to carry them: an island, saved as stored.
+				if ( ! /^\s*<[a-z]/i.test( html ) ) return null;
 				html = html.replace( /^(\s*)<([a-z][a-z0-9]*)/i, ( m, lead, tag ) => `${ lead }<${ tag } data-minn-attrs="${ esc( minnAttrsValue( attrs ) ) }"` );
 			}
 		} else if ( TEXTFLOW_CARRY_BLOCKS.includes( name ) ) {
@@ -33720,6 +33727,7 @@
 			const attrs = segmentAttrs( seg );
 			const allowed = EDITABLE_ATTRS[ name ] || [];
 			if ( attrs && Object.keys( attrs ).length && ! Object.keys( attrs ).every( ( k ) => allowed.includes( k ) ) ) {
+				if ( ! /^\s*<[a-z]/i.test( html ) ) return null;
 				html = html.replace( /^(\s*)<([a-z][a-z0-9]*)/i, ( m, lead, tag ) => `${ lead }<${ tag } data-minn-attrs="${ esc( minnAttrsValue( attrs ) ) }"` );
 			}
 		}
@@ -34684,7 +34692,19 @@
 		const blocks = editorSelectionBlocks( body, range );
 		if ( ! blocks.length ) return;
 		const hasIsland = blocks.some( isRealIsland );
-		if ( ! hasIsland ) return;
+		if ( ! hasIsland ) {
+			// Prose only. The browser's own copy serializes the live DOM,
+			// parked attributes and this page's markers included, so the
+			// copy is written here from the same selection, cleaned; a cut
+			// then removes the selection as the browser's would.
+			const holder = document.createElement( 'div' );
+			holder.appendChild( range.cloneContents() );
+			e.preventDefault();
+			cd.setData( 'text/plain', sel.toString() );
+			cd.setData( 'text/html', rtClipboardHtml( holder.innerHTML ) );
+			if ( isCut ) document.execCommand( 'delete' );
+			return;
+		}
 
 		const htmlParts = [];
 		const textParts = [];
@@ -36981,6 +37001,11 @@
 			// A redo can resurrect an empty paste-bracket paragraph (see
 			// pasteBlocksInsert) — typed-into, it must not leak its marker.
 			if ( isPasteBracket( el ) ) el.removeAttribute( 'data-minn-bkt' );
+			// Every branch below reads only the block element's own marker
+			// (lists read their items', and wrappers recurse), so a page
+			// marker anywhere inside is Minn's and goes: stored, it would
+			// carry this page's token.
+			if ( ! /^(ul|ol|div|section)$/.test( tag ) ) dropPageMarkers( el );
 			// The inline-caption affordance is editor chrome until it has text.
 			$$( 'figcaption', el ).forEach( ( fc ) => {
 				if ( ! fc.textContent.trim() ) fc.remove();
@@ -41254,6 +41279,9 @@
 		const title = $( '#minn-editor-title' );
 		if ( ! body || ! title ) return;
 		const content = ed.mode === 'blocks' ? serializeToBlocks( body, ed.islands ) : classicHtml( body );
+		// Restored in another tab, a snapshot is that tab's content, and
+		// this page's token would be saved with it.
+		if ( content.includes( PAGE_TOKEN ) ) return;
 		try {
 			localStorage.setItem( localNetKey( ed ), JSON.stringify( { t: Date.now(), title: title.value, content } ) );
 			localNetPrune();
