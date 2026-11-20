@@ -22,8 +22,20 @@
 defined( 'ABSPATH' ) || exit;
 
 // The Pro upgrade's connect row holds the licence key until the upgrade
-// completes.
-minn_admin_secrets( 'wp-mail-smtp', array( 'options' => array( 'wp_mail_smtp_connect' ) ) );
+// completes. Email Detective keeps a bearer token for its service, SendLayer
+// quick connect a short-lived secret behind an unauthenticated callback, and
+// the setup wizard its raw token; each name comes from a class constant.
+minn_admin_secrets(
+	'wp-mail-smtp',
+	array(
+		'options' => array(
+			'wp_mail_smtp_connect',
+			'wp_mail_smtp_email_detective_site_token',
+			'_transient_wp_mail_smtp_sendlayer_quick_connect_challenge_secret',
+			'_transient_wp_mail_smtp_setup_wizard_token',
+		),
+	)
+);
 
 function minn_admin_wp_mail_smtp_active() {
 	return defined( 'WPMS_PLUGIN_VER' ) || function_exists( 'wp_mail_smtp' );

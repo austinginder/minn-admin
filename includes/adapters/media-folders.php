@@ -39,6 +39,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// FileBird's public REST API key: whoever holds it reads and moves the
+// library's folders without signing in.
+minn_admin_secrets( 'filebird', array( 'options' => array( 'fbv_rest_api_key' ) ) );
+
 /**
  * The active provider descriptor, shape-validated, or null.
  */

@@ -35,9 +35,12 @@ defined( 'ABSPATH' ) || exit;
 
 // The Pro upgrade's connect rows: the licence key and the one-time token its
 // unauthenticated connect handler checks. The key stays after an upgrade
-// that is abandoned or fails.
-minn_admin_secrets( 'google-analytics-for-wordpress', array( 'options' => array( 'monsterinsights_connect', 'monsterinsights_connect_token' ) ) );
-minn_admin_secrets( 'google-analytics-dashboard-for-wp', array( 'options' => array( 'exactmetrics_connect', 'exactmetrics_connect_token' ) ) );
+// that is abandoned or fails. The profile rows hold the relay key and token
+// sent with every report request (the key also signs an unauthenticated
+// Measurement Protocol handler) and the GA4 Measurement Protocol secret;
+// the tt rows hold the token the auth return handlers check.
+minn_admin_secrets( 'google-analytics-for-wordpress', array( 'options' => array( 'monsterinsights_connect', 'monsterinsights_connect_token', 'monsterinsights_site_profile', 'monsterinsights_network_profile', 'monsterinsights_site_tt', 'monsterinsights_network_tt' ) ) );
+minn_admin_secrets( 'google-analytics-dashboard-for-wp', array( 'options' => array( 'exactmetrics_connect', 'exactmetrics_connect_token', 'exactmetrics_site_profile', 'exactmetrics_network_profile', 'exactmetrics_site_tt', 'exactmetrics_network_tt' ) ) );
 
 /**
  * The two plugins, keyed by prefix. Values name the plugin's accessor

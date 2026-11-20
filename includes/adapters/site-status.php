@@ -37,12 +37,14 @@ minn_admin_secrets(
 	'really-simple-ssl',
 	array(
 		'options'  => array(
-			'rsssl_main_key'         => array(),
-			'rsssl_key'              => array(),
-			'rsssl_le_key'           => array(),
-			'rsssl_license_key'      => array(),
-			'rsssl_options'          => array(),
-			'rsssl_csp_report_token' => array(),
+			'rsssl_main_key'               => array(),
+			'rsssl_key'                    => array(),
+			'rsssl_le_key'                 => array(),
+			'rsssl_license_key'            => array(),
+			'rsssl_options'                => array(),
+			'rsssl_csp_report_token'       => array(),
+			// The upgrade-to-Pro installer keeps the key it was handed.
+			'rsssl_auto_installed_license' => array(),
 		),
 		'usermeta' => array( '_rsssl_factor_email_token' ),
 	)
