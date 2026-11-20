@@ -384,10 +384,10 @@ class Minn_Admin_Fences {
 	 * A name with a byte outside printable ASCII. WordPress's default
 	 * collations also ignore accents and width (utf8mb4_unicode_520_ci
 	 * matches 'users_can_régister' to users_can_register, 'wp_cäpabilities'
-	 * to wp_capabilities), which no folding here can follow in full, and no
-	 * core or plugin row has such a name: while a fence is up, an option or
-	 * user setting so named is refused, and a network setting so named needs
-	 * the network's owner.
+	 * to wp_capabilities), which no folding here can follow in full. While
+	 * a fence is up, a user setting so named is refused (none is real), an
+	 * option so named needs every capability any fenced option asks, and a
+	 * network setting so named needs the network's owner.
 	 */
 	private static function exotic( $name ) {
 		return 1 === preg_match( '/[^\x20-\x7e]/', (string) $name );
@@ -516,7 +516,10 @@ class Minn_Admin_Fences {
 		// to USERS_CAN_REGISTER lands on users_can_register.
 		$key = strtolower( (string) $option );
 		if ( self::exotic( $option ) ) {
-			return false;
+			// ACF keeps a non-Latin label's letters in its field names
+			// (options_цвет), so such an option is real content: it needs
+			// every capability any fenced option asks.
+			return current_user_can( 'manage_options' ) && current_user_can( 'promote_users' ) && current_user_can( 'activate_plugins' ) && current_user_can( 'switch_themes' ) && Minn_Admin::network_owner();
 		}
 		if ( isset( self::OPTIONS[ $key ] ) ) {
 			$need = self::OPTIONS[ $key ];

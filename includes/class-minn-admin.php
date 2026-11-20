@@ -287,12 +287,15 @@ class Minn_Admin {
 			return;
 		}
 		$GLOBALS['wp_embed']->cache_oembed( $post->ID );
+		// Only an entry past the TTL was just tried; one the site keeps
+		// longer is left to come due.
+		$ttl = (int) apply_filters( 'oembed_ttl', DAY_IN_SECONDS, '', array(), $post->ID );
 		foreach ( get_post_meta( $post->ID ) as $key => $values ) {
 			if ( 0 !== strpos( $key, '_oembed_' ) || 0 === strpos( $key, '_oembed_time_' ) ) {
 				continue;
 			}
 			$time_key = '_oembed_time_' . substr( $key, strlen( '_oembed_' ) );
-			if ( (int) get_post_meta( $post->ID, $time_key, true ) < time() - DAY_IN_SECONDS ) {
+			if ( (int) get_post_meta( $post->ID, $time_key, true ) < time() - max( $ttl, 1 ) ) {
 				update_post_meta( $post->ID, $time_key, time() );
 			}
 		}

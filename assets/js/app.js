@@ -34692,19 +34692,7 @@
 		const blocks = editorSelectionBlocks( body, range );
 		if ( ! blocks.length ) return;
 		const hasIsland = blocks.some( isRealIsland );
-		if ( ! hasIsland ) {
-			// Prose only. The browser's own copy serializes the live DOM,
-			// parked attributes and this page's markers included, so the
-			// copy is written here from the same selection, cleaned; a cut
-			// then removes the selection as the browser's would.
-			const holder = document.createElement( 'div' );
-			holder.appendChild( range.cloneContents() );
-			e.preventDefault();
-			cd.setData( 'text/plain', sel.toString() );
-			cd.setData( 'text/html', rtClipboardHtml( holder.innerHTML ) );
-			if ( isCut ) document.execCommand( 'delete' );
-			return;
-		}
+		if ( ! hasIsland ) return;
 
 		const htmlParts = [];
 		const textParts = [];

@@ -104,9 +104,11 @@ A few properties worth knowing before auditing (details in
   one WordPress asks on its own screens. Names are matched without regard
   to case or trailing spaces, as MySQL matches them. MySQL's default
   collation also ignores accents and width, which no folding can follow
-  in full, so an option or user setting named with a byte outside
-  printable ASCII is refused while the fence is up, and a network setting
-  so named needs the network's owner. A refusal answers 403
+  in full, so while the fence is up a user setting named with a byte
+  outside printable ASCII is refused, an option so named needs every
+  capability any fenced option asks (ACF keeps a non-Latin label's
+  letters in its field names), and a network setting so named needs the
+  network's owner. A refusal answers 403
   `minn_write_fenced` and logs one line,
   `minn_write_fenced user= route= refused=`. The main network's super
   admin (`Minn_Admin::install_owner()`) is not fenced. Writes made with raw
@@ -118,9 +120,10 @@ A few properties worth knowing before auditing (details in
   licence paste puts back the licence rows the vendor's call changed, and
   a licence change clears the licence check caches some vendors keep in
   options. A refused account change is put back after core has acted on
-  it (a password set through `wp_set_password()` included; before
-  WordPress 6.7 that action carries no earlier hash, so such a change is
-  refused but stays), so a listener on `wp_set_password` has already run and the "your
+  it (a password set through `wp_set_password()` included; on WordPress
+  6.2 to 6.6 that action carries no earlier hash, so such a change is
+  refused but stays, and before 6.2 there is no action to see it), so a
+  listener on `wp_set_password` has already run and the "your
   password or email changed" notice may still go out; no Minn route below
   `edit_user` reaches that write, so the fence there is a backstop. A role
   grant is judged by what the role can do when it is granted; making that

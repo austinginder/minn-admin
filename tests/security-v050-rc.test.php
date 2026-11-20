@@ -185,7 +185,7 @@ $drop_users = $once( static function () use ( &$users ) {
 				update_option( "minn_v050rc_\xC3\xA9", 'ok' );
 			} );
 		} );
-		$check( 'R9 an accented option name is refused even for an administrator (no row has one)', false === get_option( "minn_v050rc_\xC3\xA9" ) );
+		$check( 'R9 control: an administrator\'s accented option name still lands (ACF keeps non-Latin field names)', 'ok' === get_option( "minn_v050rc_\xC3\xA9" ) );
 	} finally {
 		delete_option( 'minn_v050rc_probe' );
 		delete_option( "minn_v050rc_\xC3\xA9" );

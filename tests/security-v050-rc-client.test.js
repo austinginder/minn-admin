@@ -120,7 +120,6 @@ const TOKENED = /data-minn-attrs=(?:\\?["']|&quot;)m[a-z0-9]+:|data-minn-inert-p
 			'<!-- wp:paragraph {"className":"minn-v050-cmt"} -->\n<!-- <p>a comment</p> --><p>After a comment</p>\n<!-- /wp:paragraph -->',
 			'<!-- wp:quote {"className":"minn-v050-quote"} -->\n<blockquote class="wp-block-quote"><span class="minn-v050-q">Quoted words</span></blockquote>\n<!-- /wp:quote -->',
 			'<!-- wp:list -->\n<ul class="wp-block-list"><!-- wp:list-item -->\n<li>Item a</li>\n<!-- /wp:list-item --></ul><h2><!-- wp:list-item {"className":"minn-v050-li"} -->\n<li>Item in a heading</li>\n<!-- /wp:list-item --></h2>\n<!-- /wp:list -->',
-			'<!-- wp:paragraph -->\n<p class="minn-v050-copy">Copy <img src="/minn-v050-missing.png" onerror="window.__minn050=1" alt=""> these words</p>\n<!-- /wp:paragraph -->',
 			'<!-- wp:paragraph -->\n<p>Tail paragraph</p>\n<!-- /wp:paragraph -->',
 		].join( '\n\n' );
 		const pid = await create( SHAPES );
@@ -140,23 +139,6 @@ const TOKENED = /data-minn-attrs=(?:\\?["']|&quot;)m[a-z0-9]+:|data-minn-inert-p
 		check( 'F1 the stored post carries no page token', ! TOKENED.test( saved ), ( saved.match( TOKENED ) || [ '' ] )[ 0 ] );
 		check( 'F1 control: the blocks keep their own class names', /minn-v050-span/.test( saved ) && /minn-v050-quote/.test( saved ), saved.slice( 0, 300 ) );
 		check( 'F1 a block whose markup opens with a comment keeps its bytes', saved.includes( '<!-- wp:paragraph {"className":"minn-v050-cmt"} -->\n<!-- <p>a comment</p> --><p>After a comment</p>\n<!-- /wp:paragraph -->' ), saved.slice( 0, 400 ) );
-
-		/* ===== F1: a prose copy carries no token ===== */
-		await openEditor( page, pid );
-		const copied = await page.evaluate( () => {
-			const p = document.querySelector( '#minn-editor-body p.minn-v050-copy' );
-			if ( ! p ) return null;
-			const r = document.createRange();
-			r.selectNodeContents( p );
-			const sel = window.getSelection();
-			sel.removeAllRanges();
-			sel.addRange( r );
-			const dt = new DataTransfer();
-			p.dispatchEvent( new ClipboardEvent( 'copy', { clipboardData: dt, bubbles: true, cancelable: true } ) );
-			return { html: dt.getData( 'text/html' ), text: dt.getData( 'text/plain' ) };
-		} );
-		check( 'F1 a prose copy is written by the editor, with the words', !! copied && /these words/.test( copied.text ) && /these words/.test( copied.html ), JSON.stringify( copied ) );
-		check( 'F1 and its HTML carries no page token or parked name', !! copied && ! TOKENED.test( copied.html ), copied ? copied.html.slice( 0, 300 ) : '' );
 
 		/* ===== F4: delimiters core does not read as a block ===== */
 		const LOOSE = '<!--wp:paragraph {"className":"minn-v050-f4"}--><p>Loose comment</p><!--/wp:paragraph-->';
