@@ -39,7 +39,10 @@ A few properties worth knowing before auditing (details in
 - Third-party plugins integrate as data descriptors only. Their HTML/CSS/JS
   never reaches the app and their PHP never prints into Minn's render paths
   (the one place it runs, a check of which blocks render cleanly enough to
-  offer for insertion, discards the output); values are escaped at the
+  offer for insertion, discards the output; the one exception is Query
+  Monitor, whose own panel, CSS and JS print into the app's page for
+  whoever Query Monitor itself lets view it, as it prints into wp-admin);
+  values are escaped at the
   render edge, for each context they land in (a URL in a style attribute
   is escaped for the stylesheet and then for the page). Preview CSS that exists only once a page has run comes from a
   sandboxed copy of that page: an opaque origin with no cookies, no storage
@@ -99,7 +102,9 @@ A few properties worth knowing before auditing (details in
   removal that carries power, and a powerful account's login, password,
   email or password-reset key each need the caller's own capability, the
   one WordPress asks on its own screens. Names are matched without regard
-  to case or trailing spaces, as MySQL matches them. A refusal answers 403
+  to case or trailing spaces, as MySQL matches them, and a name with a
+  byte outside printable ASCII (MySQL's default collation also ignores
+  accents and width) is held to the strictest gate its kind of row has. A refusal answers 403
   `minn_write_fenced` and logs one line,
   `minn_write_fenced user= route= refused=`. The main network's super
   admin (`Minn_Admin::install_owner()`) is not fenced. Writes made with raw
@@ -111,7 +116,8 @@ A few properties worth knowing before auditing (details in
   licence paste puts back the licence rows the vendor's call changed, and
   a licence change clears the licence check caches some vendors keep in
   options. A refused account change is put back after core has acted on
-  it, so a listener on `wp_set_password` has already run and the "your
+  it (a password set through `wp_set_password()` included), so a
+  listener on `wp_set_password` has already run and the "your
   password or email changed" notice may still go out; no Minn route below
   `edit_user` reaches that write, so the fence there is a backstop. A role
   grant is judged by what the role can do when it is granted; making that

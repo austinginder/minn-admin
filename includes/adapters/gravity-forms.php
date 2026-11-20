@@ -777,7 +777,12 @@ add_action( 'rest_api_init', function () {
 						'label' => trim( ( isset( $note->user_name ) ? $note->user_name : '' ) . ' · ' . date_i18n( 'M j, g:i a', strtotime( get_date_from_gmt( $note->date_created ) ) ), ' ·' ),
 						'value' => $text,
 					);
-					if ( preg_match( '/<a\s[^>]*href=["\']([^"\']+)["\'][^>]*>([^<]*)</i', $raw, $m ) && wp_http_validate_url( $m[1] ) ) {
+					// A shape check, not wp_http_validate_url(): that resolves
+					// the host, so whoever wrote the note learned when the
+					// entry was opened.
+					if ( preg_match( '/<a\s[^>]*href=["\']([^"\']+)["\'][^>]*>([^<]*)</i', $raw, $m )
+						&& in_array( strtolower( (string) wp_parse_url( $m[1], PHP_URL_SCHEME ) ), array( 'http', 'https' ), true )
+						&& '' !== (string) wp_parse_url( $m[1], PHP_URL_HOST ) ) {
 						$note_rows[] = array(
 							'label' => trim( wp_strip_all_tags( $m[2] ) ) ? trim( wp_strip_all_tags( $m[2] ) ) : 'Link',
 							'value' => $m[1],

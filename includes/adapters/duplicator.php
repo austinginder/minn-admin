@@ -624,6 +624,22 @@ add_action( 'rest_api_init', function () {
 				if ( ! minn_admin_duplicator_is_v5() ) {
 					$package->ID = $id;
 				}
+				// 5.0 asks per backup whether it may be deleted (a filter a
+				// site can use to protect some), and refuses the one a
+				// running AutoTune session is building: their delete ajax
+				// asks both.
+				if ( minn_admin_duplicator_is_v5() ) {
+					if ( ! class_exists( '\Duplicator\Controllers\PackagesPageController' ) || ! \Duplicator\Controllers\PackagesPageController::canDeleteBackup( $package ) ) {
+						return new WP_Error( 'rest_forbidden', __( 'Duplicator does not allow deleting this backup.', 'minn-admin' ), array( 'status' => 403 ) );
+					}
+					if ( class_exists( '\Duplicator\Package\AutoTune\AutoTuneManager' ) ) {
+						try {
+							\Duplicator\Package\AutoTune\AutoTuneManager::assertPackageDestructiveActionAllowed( $package );
+						} catch ( \Throwable $e ) {
+							return new WP_Error( 'minn_duplicator_busy', wp_strip_all_tags( $e->getMessage() ), array( 'status' => 409 ) );
+						}
+					}
+				}
 				$package->delete();
 			} catch ( \Throwable $e ) {
 				return new WP_Error( 'delete_failed', __( 'Duplicator could not delete: ', 'minn-admin' ) . $e->getMessage(), array( 'status' => 500 ) );

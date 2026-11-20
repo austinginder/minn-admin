@@ -162,6 +162,7 @@ class Minn_Admin_Fences {
 		add_filter( 'update_user_metadata', array( __CLASS__, 'meta_update' ), PHP_INT_MAX, 4 );
 		add_filter( 'delete_user_metadata', array( __CLASS__, 'meta_delete' ), PHP_INT_MAX, 5 );
 		add_filter( 'wp_pre_insert_user_data', array( __CLASS__, 'user_row' ), PHP_INT_MAX, 3 );
+		add_action( 'wp_set_password', array( __CLASS__, 'password_set' ), PHP_INT_MAX, 3 );
 	}
 
 	/** Whether a fence is up: a minn-admin/v1 request by anyone but the install's owner is running. */
@@ -356,7 +357,19 @@ class Minn_Admin_Fences {
 	/** A network setting's name in a case or spelling other than its own. */
 	private static function site_variant( $option ) {
 		$option = (string) $option;
-		return ! in_array( $option, self::SITE_OPTIONS, true ) && in_array( self::site_name( $option ), self::SITE_OPTIONS, true );
+		return ! in_array( $option, self::SITE_OPTIONS, true ) && ( in_array( self::site_name( $option ), self::SITE_OPTIONS, true ) || self::exotic( $option ) );
+	}
+
+	/**
+	 * A name with a byte outside printable ASCII. WordPress's default
+	 * collations also ignore accents and width (utf8mb4_unicode_520_ci
+	 * matches 'users_can_régister' to users_can_register, 'wp_cäpabilities'
+	 * to wp_capabilities), which no folding here can follow in full, and no
+	 * core or plugin row that carries power has such a name: one is held to
+	 * the strictest gate its kind of row has.
+	 */
+	private static function exotic( $name ) {
+		return 1 === preg_match( '/[^\x20-\x7e]/', (string) $name );
 	}
 
 	/**
@@ -406,6 +419,41 @@ class Minn_Admin_Fences {
 	}
 
 	/**
+	 * wp_set_password() (and reset_password() through it) writes the hash
+	 * with a direct query, past wp_pre_insert_user_data, so the same account
+	 * change is put back here once core has acted on it.
+	 *
+	 * @param string       $password Unused.
+	 * @param int          $user_id  Account.
+	 * @param WP_User|null $old      The account before the write.
+	 */
+	public static function password_set( $password, $user_id, $old = null ) {
+		unset( $password );
+		$user_id = (int) $user_id;
+		if ( ! $user_id || ! self::armed() || current_user_can( 'edit_user', $user_id ) || ! $old instanceof WP_User ) {
+			return;
+		}
+		if ( ! is_super_admin( $user_id ) && ! self::empowers( (array) $old->caps ) ) {
+			return;
+		}
+		global $wpdb;
+		self::$refused[] = 'user_pass';
+		self::restore(
+			function () use ( $wpdb, $user_id, $old ) {
+				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->users,
+					array(
+						'user_pass'           => $old->user_pass,
+						'user_activation_key' => $old->user_activation_key,
+					),
+					array( 'ID' => $user_id )
+				);
+				clean_user_cache( $user_id );
+			}
+		);
+	}
+
+	/**
 	 * Core matches routes without regard to case and keeps the route as the
 	 * request spelled it, so /Minn-Admin/v1/... ran Minn's handlers while
 	 * every check that tells Minn's requests apart by their route (these
@@ -440,6 +488,9 @@ class Minn_Admin_Fences {
 		// MySQL compares option names without regard to case, so a write
 		// to USERS_CAN_REGISTER lands on users_can_register.
 		$key = strtolower( (string) $option );
+		if ( self::exotic( $option ) ) {
+			return current_user_can( 'manage_options' ) && current_user_can( 'promote_users' ) && Minn_Admin::network_owner();
+		}
 		if ( isset( self::OPTIONS[ $key ] ) ) {
 			$need = self::OPTIONS[ $key ];
 			if ( 'network' === $need ) {
@@ -480,6 +531,13 @@ class Minn_Admin_Fences {
 			return $check;
 		}
 		list( $kind, $stored ) = self::access_key( $key );
+		if ( '' === $kind && self::exotic( $key ) ) {
+			if ( self::may_promote( (int) $user_id ) ) {
+				return $check;
+			}
+			self::$refused[] = $key;
+			return false;
+		}
 		if ( '' === $kind ) {
 			return $check;
 		}

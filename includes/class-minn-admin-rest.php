@@ -2703,7 +2703,9 @@ class Minn_Admin_REST {
 		try {
 			$markup = call_user_func( $blocks[ $name ]['rebuild'], $images, (string) $req->get_param( 'raw' ) );
 		} catch ( Throwable $e ) {
-			return new WP_Error( 'minn_image_block_failed', $e->getMessage(), array( 'status' => 500 ) );
+			// The rebuild is another plugin's code, and any author can reach
+			// it: its exception text can carry server paths or a query.
+			$markup = null;
 		}
 		if ( ! is_string( $markup ) || '' === trim( $markup ) ) {
 			return new WP_Error( 'minn_image_block_failed', __( 'That block could not be rebuilt for those images.', 'minn-admin' ), array( 'status' => 500 ) );
@@ -5569,7 +5571,7 @@ class Minn_Admin_REST {
 			$pages[] = array(
 				'title'     => isset( $row['title'] ) ? (string) $row['title'] : '',
 				'path'      => isset( $row['path'] ) ? (string) $row['path'] : '',
-				'url'       => isset( $row['url'] ) ? (string) $row['url'] : '',
+				'url'       => isset( $row['url'] ) ? esc_url_raw( (string) $row['url'] ) : '',
 				'postId'    => isset( $row['postId'] ) ? (int) $row['postId'] : 0,
 				'visitors'  => isset( $row['visitors'] ) ? (int) $row['visitors'] : 0,
 				'pageviews' => isset( $row['pageviews'] ) ? (int) $row['pageviews'] : 0,
@@ -5591,7 +5593,7 @@ class Minn_Admin_REST {
 				'source'    => isset( $data['source'] ) ? (string) $data['source'] : '',
 				'pages'     => $pages,
 				'referrers' => $referrers,
-				'adminUrl'  => isset( $data['adminUrl'] ) ? (string) $data['adminUrl'] : '',
+				'adminUrl'  => isset( $data['adminUrl'] ) ? esc_url_raw( (string) $data['adminUrl'] ) : '',
 			)
 		);
 	}

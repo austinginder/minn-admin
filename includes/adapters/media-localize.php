@@ -179,19 +179,31 @@ function minn_admin_localize_download( $url ) {
 			throw new $cls( __( 'Redirect to a non-public address refused.', 'minn-admin' ), 'minn_unsafe_redirect' );
 		}
 	};
-	$curl = function ( $handle ) use ( &$pins ) {
+	$pinned = false;
+	$curl   = function ( $handle ) use ( &$pins, &$pinned ) {
 		if ( $pins && defined( 'CURLOPT_RESOLVE' ) ) {
 			curl_setopt( $handle, CURLOPT_RESOLVE, array_values( $pins ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			$pinned = true;
 		}
 	};
 	add_action( 'requests-requests.before_redirect', $hop );
 	add_action( 'http_api_curl', $curl );
 	try {
-		return download_url( $url );
+		$file = download_url( $url );
 	} finally {
 		remove_action( 'requests-requests.before_redirect', $hop );
 		remove_action( 'http_api_curl', $curl );
 	}
+	// Without curl (Requests falls back to sockets) nothing pinned the
+	// address, so the connection resolved the host again after the check:
+	// keep nothing it fetched.
+	if ( ! $pinned && ! is_wp_error( $file ) ) {
+		if ( is_string( $file ) && '' !== $file ) {
+			wp_delete_file( $file );
+		}
+		return new WP_Error( 'minn_unpinned_fetch', __( 'This server cannot fetch images safely without the PHP curl extension.', 'minn-admin' ) );
+	}
+	return $file;
 }
 
 /**

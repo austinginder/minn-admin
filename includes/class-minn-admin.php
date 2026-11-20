@@ -267,7 +267,13 @@ class Minn_Admin {
 	 * Core refreshes a post's oEmbed caches only from the CLASSIC editor's
 	 * ajax hook — REST saves never do, so a cached '{{unknown}}' failure
 	 * (e.g. x.com before the provider fix) sticks forever. Refresh the
-	 * caches whenever a post is saved through REST.
+	 * caches whenever a post is saved through REST, the way that hook does:
+	 * cache_oembed() refetches only an entry older than core's oEmbed TTL
+	 * (a day). Core stores a failure with no time, which reads as expired
+	 * on every pass, so each failure left here gets one: without it any
+	 * author could make the site fetch as many outside URLs as a post
+	 * holds, as often as they save. A failure is still retried once the
+	 * day is up.
 	 */
 	public static function register_oembed_refresh() {
 		foreach ( get_post_types( array( 'show_in_rest' => true ), 'objects' ) as $type ) {
@@ -279,14 +285,16 @@ class Minn_Admin {
 		if ( empty( $post->ID ) || empty( $GLOBALS['wp_embed'] ) ) {
 			return;
 		}
-		// Drop stale failure caches so cache_oembed refetches them.
+		$GLOBALS['wp_embed']->cache_oembed( $post->ID );
 		foreach ( get_post_meta( $post->ID ) as $key => $values ) {
-			if ( 0 === strpos( $key, '_oembed_' ) && in_array( '{{unknown}}', $values, true ) ) {
-				delete_post_meta( $post->ID, $key );
-				delete_post_meta( $post->ID, str_replace( '_oembed_', '_oembed_time_', $key ) );
+			if ( 0 !== strpos( $key, '_oembed_' ) || 0 === strpos( $key, '_oembed_time_' ) || ! in_array( '{{unknown}}', (array) $values, true ) ) {
+				continue;
+			}
+			$time_key = '_oembed_time_' . substr( $key, strlen( '_oembed_' ) );
+			if ( '' === (string) get_post_meta( $post->ID, $time_key, true ) ) {
+				update_post_meta( $post->ID, $time_key, time() );
 			}
 		}
-		$GLOBALS['wp_embed']->cache_oembed( $post->ID );
 	}
 
 	/**

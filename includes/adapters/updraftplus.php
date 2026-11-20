@@ -304,6 +304,32 @@ function minn_admin_updraft_status_model() {
 }
 
 /**
+ * Premium's Lock settings puts a password in front of the whole UpdraftPlus
+ * screen (backups, downloads, deletes). Minn cannot tell whether this
+ * session has unlocked it, so while a password is set UpdraftPlus stays in
+ * wp-admin, behind its own lock.
+ *
+ * @return bool
+ */
+function minn_admin_updraftplus_locked() {
+	if ( defined( 'UPDRAFTPLUS_NOADMINLOCK' ) && UPDRAFTPLUS_NOADMINLOCK ) {
+		return false;
+	}
+	global $updraftplus_addon_lockadmin;
+	$opts = null;
+	if ( is_object( $updraftplus_addon_lockadmin ) && method_exists( $updraftplus_addon_lockadmin, 'return_opts' ) ) {
+		try {
+			$opts = $updraftplus_addon_lockadmin->return_opts();
+		} catch ( \Throwable $e ) {
+			$opts = null;
+		}
+	} elseif ( class_exists( 'UpdraftPlus_Addon_LockAdmin' ) && class_exists( 'UpdraftPlus_Options' ) ) {
+		$opts = UpdraftPlus_Options::get_updraft_option( 'updraft_adminlocking' );
+	}
+	return is_array( $opts ) && isset( $opts['password'] ) && '' !== (string) $opts['password'];
+}
+
+/**
  * UpdraftPlus answers this itself, through two filters a site can use to
  * narrow or widen who reaches its screens. manage_options is only the default
  * that feeds the first of them, so asking for it directly ignored both.
@@ -311,6 +337,9 @@ function minn_admin_updraft_status_model() {
  * @return bool
  */
 function minn_admin_updraftplus_can() {
+	if ( minn_admin_updraftplus_locked() ) {
+		return false;
+	}
 	if ( class_exists( 'UpdraftPlus_Options' )
 		&& method_exists( 'UpdraftPlus_Options', 'user_can_manage' ) ) {
 		try {
