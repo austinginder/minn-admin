@@ -2373,6 +2373,46 @@ function minn_admin_acf_relation_preserve( $field, $value, $stored, $sent = null
 }
 
 /**
+ * ACF's own validation of a parsed value, as its post and options screens
+ * run it before saving: required, each field type's checks (number range,
+ * email, maxlength, a repeater's rows and their subs) and the site's own
+ * acf/validate_value filters, which a site may use to refuse a value.
+ *
+ * @param array $field Minn's field (with _acf) or an ACF definition.
+ * @param mixed $value The parsed value about to be written.
+ * @return string ACF's message when it refuses the value, '' otherwise.
+ */
+function minn_admin_acf_invalid( $field, $value ) {
+	if ( ! function_exists( 'acf_validate_value' ) || ! function_exists( 'acf_get_validation_errors' ) ) {
+		return '';
+	}
+	$def = minn_admin_acf_definition( $field );
+	if ( ! is_array( $def ) || empty( $def['key'] ) ) {
+		return '';
+	}
+	$def  += array(
+		'_name'    => (string) ( $def['name'] ?? '' ),
+		'label'    => '',
+		'required' => 0,
+	);
+	$input = 'acf[' . $def['key'] . ']';
+	acf_reset_validation_errors();
+	$ok     = acf_validate_value( $value, $def, $input );
+	$errors = acf_get_validation_errors(); // false when there are none
+	$errors = is_array( $errors ) ? $errors : array();
+	acf_reset_validation_errors();
+	if ( $ok && ! $errors ) {
+		return '';
+	}
+	foreach ( $errors as $error ) {
+		if ( is_array( $error ) && ! empty( $error['message'] ) ) {
+			return wp_strip_all_tags( (string) $error['message'] );
+		}
+	}
+	return __( 'That value was not accepted, so the stored one was kept.', 'minn-admin' );
+}
+
+/**
  * Write simple field values through ACF's own setter, by field key.
  *
  * Writing by key (not name) is what makes ACF store the `_name` key
@@ -2389,6 +2429,10 @@ function minn_admin_acf_write_values( $post_id, $values ) {
 	}
 	$allowed = minn_admin_acf_simple_fields_for_post( $post_id );
 	$refused = array();
+	$why     = array();
+	// ACF's post screen validates only a save that leaves the post published
+	// (a draft may be saved incomplete); the same rule here.
+	$validate = 'publish' === get_post_status( $post_id );
 	foreach ( $values as $name => $value ) {
 		if ( ! isset( $allowed[ $name ] ) ) {
 			continue;
@@ -2424,6 +2468,12 @@ function minn_admin_acf_write_values( $post_id, $values ) {
 			}
 			continue; // invalid input never clobbers a stored value
 		}
+		$invalid = $validate ? minn_admin_acf_invalid( $field, $value ) : '';
+		if ( '' !== $invalid ) {
+			$refused[]    = $name;
+			$why[ $name ] = $invalid;
+			continue;
+		}
 		minn_admin_acf_raw_update( $field, $value, $post_id );
 	}
 	if ( ! $refused ) {
@@ -2437,7 +2487,7 @@ function minn_admin_acf_write_values( $post_id, $values ) {
 		$fields[] = array(
 			'key'     => (string) $name,
 			'label'   => isset( $allowed[ $name ]['label'] ) ? (string) $allowed[ $name ]['label'] : (string) $name,
-			'message' => $message,
+			'message' => $why[ $name ] ?? $message,
 		);
 	}
 	return new WP_Error(
@@ -3537,6 +3587,7 @@ function minn_admin_acf_options_parse( $page, $changes, $fields ) {
 	$post_id = ! empty( $page['post_id'] ) ? $page['post_id'] : 'options';
 	$writes  = array();
 	$refused = array();
+	$why     = array();
 	foreach ( $changes as $key => $v ) {
 		$f = $fields[ $key ]['_acf'];
 		if ( 'rows' === $f['type'] || 'flex' === $f['type'] ) {
@@ -3565,6 +3616,13 @@ function minn_admin_acf_options_parse( $page, $changes, $fields ) {
 		if ( null === $v ) {
 			continue; // invalid input never clobbers a stored value
 		}
+		// ACF's options page saves nothing when a value fails its validation.
+		$invalid = minn_admin_acf_invalid( $f, $v );
+		if ( '' !== $invalid ) {
+			$refused[]                 = $f;
+			$why[ (string) $f['key'] ] = $invalid;
+			continue;
+		}
 		$writes[ $key ] = $v;
 	}
 	if ( $refused ) {
@@ -3574,7 +3632,7 @@ function minn_admin_acf_options_parse( $page, $changes, $fields ) {
 		foreach ( $refused as $f ) {
 			$label   = isset( $f['label'] ) && '' !== (string) $f['label'] ? (string) $f['label'] : (string) $f['key'];
 			$names[] = $label;
-			$named[] = array( 'key' => (string) $f['key'], 'label' => $label, 'message' => $message );
+			$named[] = array( 'key' => (string) $f['key'], 'label' => $label, 'message' => $why[ (string) $f['key'] ] ?? $message );
 		}
 		return new WP_Error(
 			'minn_acf_options_refused',
