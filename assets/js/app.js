@@ -525,6 +525,13 @@
 		if ( ! sameOrigin ) {
 			throw new Error( 'Refused a cross-origin API route: ' + url );
 		}
+		// This page's token never leaves it, whichever route a body goes to:
+		// stored (an autosave revision, a post), whoever can read it learns
+		// how this tab parks attributes, and parked markup they plant in a
+		// post this tab saves next would be written out live.
+		if ( 'string' === typeof opts.body && opts.body.includes( PAGE_TOKEN ) ) {
+			throw new Error( __( 'This was not sent: it holds editor markup that should never be stored. Reload the editor and try again.' ) );
+		}
 		const headers = { 'X-WP-Nonce': B.nonce };
 		if ( opts.body && ! ( opts.body instanceof FormData ) ) {
 			headers[ 'Content-Type' ] = 'application/json';
@@ -33305,7 +33312,11 @@
 	// structure is unbalanced or the segments don't reassemble the original —
 	// the caller falls back to locked mode.
 	function tokenizeBlocks( raw ) {
-		const re = /<!--\s*(\/)?wp:([a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)?)((?:(?!-->)[\s\S])*?)(\/)?\s*-->/g;
+		// Core's delimiter grammar (WP_Block_Parser): whitespace after "<!--"
+		// and after the name, attributes ending "}" plus whitespace. A comment
+		// core reads as freeform HTML stays freeform here: read as a block,
+		// a save re-emitted it as a real one, with attributes kses never saw.
+		const re = /<!--\s+(\/)?wp:([a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)?)\s+((?:\{(?:(?!-->)[\s\S])*?\}\s+)?)(\/)?-->/g;
 		const segments = [];
 		let depth = 0;
 		let segStart = 0;
@@ -33695,9 +33706,12 @@
 			}
 		} else if ( PASSTHROUGH_BLOCKS.includes( name ) ) {
 			// Park the comment attrs on the element; serialization re-emits them.
+			// Only on a tag that opens the markup: the first "<p" can sit in
+			// a comment or behind text, where no serializer branch takes the
+			// marker back out and its page token would go out with the save.
 			const attrs = segmentAttrs( seg );
 			if ( attrs && Object.keys( attrs ).length ) {
-				html = html.replace( /<([a-z][a-z0-9]*)/i, ( m, tag ) => `<${ tag } data-minn-attrs="${ esc( minnAttrsValue( attrs ) ) }"` );
+				html = html.replace( /^(\s*)<([a-z][a-z0-9]*)/i, ( m, lead, tag ) => `${ lead }<${ tag } data-minn-attrs="${ esc( minnAttrsValue( attrs ) ) }"` );
 			}
 		} else if ( TEXTFLOW_CARRY_BLOCKS.includes( name ) ) {
 			// Attrs the serializer derives from the DOM need no marker; a
@@ -33706,7 +33720,7 @@
 			const attrs = segmentAttrs( seg );
 			const allowed = EDITABLE_ATTRS[ name ] || [];
 			if ( attrs && Object.keys( attrs ).length && ! Object.keys( attrs ).every( ( k ) => allowed.includes( k ) ) ) {
-				html = html.replace( /<([a-z][a-z0-9]*)/i, ( m, tag ) => `<${ tag } data-minn-attrs="${ esc( minnAttrsValue( attrs ) ) }"` );
+				html = html.replace( /^(\s*)<([a-z][a-z0-9]*)/i, ( m, lead, tag ) => `${ lead }<${ tag } data-minn-attrs="${ esc( minnAttrsValue( attrs ) ) }"` );
 			}
 		}
 		return html;
@@ -34693,7 +34707,10 @@
 		// selection as real Gutenberg markup — prose AND islands — so a paste
 		// back into Minn restores structure instead of flattening islands into
 		// loose prose.
-		const blockMarkup = selectionBlockMarkup( range, blocks, ed2.islands );
+		let blockMarkup = selectionBlockMarkup( range, blocks, ed2.islands );
+		// Markup that still carries this page's token is not handed to other
+		// apps; a paste back falls back to the HTML flavour.
+		if ( blockMarkup && blockMarkup.includes( PAGE_TOKEN ) ) blockMarkup = '';
 		if ( ! plain && ! html && ! blockMarkup ) return;
 		e.preventDefault();
 		if ( plain ) cd.setData( 'text/plain', plain );
@@ -36895,6 +36912,9 @@
 					const nested = Array.from( li.querySelectorAll( ':scope > ul, :scope > ol' ) );
 					const blocks = nested.map( ( nl ) => serializeList( nl ) );
 					nested.forEach( ( nl, i ) => nl.replaceWith( document.createComment( 'minn-list-slot-' + i ) ) );
+					// The nested lists are out; anything left inside the item is
+					// its text, which carries no block attributes.
+					dropPageMarkers( li );
 					let liHtml = li.outerHTML;
 					// Function replacement — a plain string here would expand $&
 					// and friends inside the serialized block markup.
@@ -37017,6 +37037,8 @@
 				el.classList.add( 'wp-block-quote' );
 				const cite = el.querySelector( ':scope > cite' );
 				const paras = Array.from( el.children ).filter( ( ch ) => ch.tagName === 'P' );
+				// Nothing inside a quote is read for block attributes.
+				dropPageMarkers( el );
 				const inner = paras.length
 					? paras.map( ( p ) => `<!-- wp:paragraph -->\n${ p.outerHTML }\n<!-- /wp:paragraph -->` ).join( '' )
 					: `<!-- wp:paragraph -->\n<p>${ cite ? '' : el.innerHTML }</p>\n<!-- /wp:paragraph -->`;
@@ -37122,7 +37144,12 @@
 				const inner = serializeToBlocks( el, islands );
 				if ( inner ) out.push( inner );
 			} else {
-				pushBlock( 'paragraph', null, `<p>${ el.outerHTML }</p>` );
+				// The block's attributes ride its first element (this one) and
+				// go back on the paragraph; a marker anywhere inside is Minn's,
+				// never the post's.
+				const pa = takeMinnAttrs( el );
+				dropPageMarkers( el );
+				pushBlock( 'paragraph', pa, `<p>${ el.outerHTML }</p>` );
 			}
 		} );
 		return out.join( '\n\n' );
@@ -38336,6 +38363,10 @@
 		const capturedAt = Date.now();
 		const body = $( '#minn-editor-body' );
 		if ( body ) payload.content = ed.mode === 'blocks' ? serializeToBlocks( body, ed.islands ) : classicHtml( body );
+		// The same refusal as saveEditor's: no autosave revision carries this
+		// page's token (anyone who may edit the post can read every user's
+		// autosave of it).
+		if ( 'string' === typeof payload.content && payload.content.includes( PAGE_TOKEN ) ) return;
 		if ( ed.excerptDirty ) payload.excerpt = ed.excerpt;
 		try {
 			await api( `wp/v2/${ ed.type }/${ ed.id }/autosaves`, { method: 'POST', body: JSON.stringify( payload ) } );
@@ -56351,14 +56382,17 @@
 	// upload reaches no callback: the callback would look the page up afresh
 	// and write into whichever one is open now.
 	// In the editor the editor itself is the page (a new post's address
-	// changes on its first save); anywhere else, the address.
+	// changes on its first save); anywhere else, the route (from the hash
+	// on a site with plain permalinks, where the pathname never changes),
+	// without its query, as the pathname was.
+	const pickerAt = () => currentPath().split( '?' )[ 0 ];
 	const pickerHome = () => ( state.editor && 'editor' === state.route
 		? { editor: state.editor }
-		: { at: location.pathname } );
+		: { at: pickerAt() } );
 	const pickerStillHome = ( m ) => {
 		const h = m && m.home;
 		if ( ! h || state.modal !== m ) return false;
-		return h.editor ? state.editor === h.editor && 'editor' === state.route : location.pathname === h.at;
+		return h.editor ? state.editor === h.editor && 'editor' === state.route : pickerAt() === h.at;
 	};
 	// Hand a pick back, or keep it in the library when the page moved on.
 	function pickerHandBack( m, value ) {
