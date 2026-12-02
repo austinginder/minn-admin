@@ -20248,10 +20248,16 @@
 
 		const isEmail = ( r ) => r.type === 'email' || /e-?mail/i.test( r.label || '' ) || entryEmailish( r.value );
 		const isName = ( r ) => r.type === 'name' || /^(full\s*)?name$|your name|first name|last name/i.test( r.label || '' );
-		const isBody = ( r ) => r.type === 'textarea' || r.type === 'post_content'
+		// A row of nothing but addresses (several uploads, one per line) is a
+		// file list, not a message, whatever its length or line breaks.
+		const isLinks = ( r ) => {
+			const lines = String( r.value || '' ).split( /\n+/ ).map( ( l ) => l.trim() ).filter( Boolean );
+			return lines.length > 0 && lines.every( ( l ) => /^https?:\/\/\S+$/i.test( l ) );
+		};
+		const isBody = ( r ) => ! isLinks( r ) && ( r.type === 'textarea' || r.type === 'post_content'
 			|| /message|comment|how can|tell us|description|details|note/i.test( r.label || '' )
 			|| ( String( r.value || '' ).includes( '\n' ) )
-			|| ( String( r.value || '' ).length > 120 );
+			|| ( String( r.value || '' ).length > 120 ) );
 
 		let nameRow = answers.find( isName );
 		const emailRow = answers.find( isEmail );
@@ -20290,7 +20296,7 @@
 					const raw = String( r.value == null ? '' : r.value );
 					let val;
 					if ( r.type === 'url' && /^https?:\/\//.test( raw ) ) {
-						val = `<a href="${ esc( raw ) }" target="_blank" rel="noopener">${ esc( raw ) }</a>`;
+						val = entryValueHtml( r );
 					} else if ( isEmailish( raw ) ) {
 						val = `<a href="mailto:${ esc( raw.trim() ) }">${ esc( raw ) }</a>`;
 					} else {
@@ -21902,22 +21908,64 @@
 		return idx === -1 || entryNav.ids.length < 2 ? null : { idx, ids: entryNav.ids };
 	}
 
-	// A link's text: a file's name for uploads, the address otherwise.
-	function entryUrlLabel( u ) {
+	// An upload's file name, or '' when the address isn't a file. Forms
+	// plugins hand out protected downloads through a script with the file in
+	// a query parameter (Gravity Forms: index.php?gf-download=2026/12/a.jpg),
+	// so a .php last segment means "look at the parameters".
+	function entryFileName( u ) {
 		try {
 			const url = new URL( u );
 			const last = decodeURIComponent( url.pathname.split( '/' ).filter( Boolean ).pop() || '' );
-			if ( /\.[a-z0-9]{2,5}$/i.test( last ) ) return last;
+			const isFile = ( n ) => /\.[a-z0-9]{2,5}$/i.test( n );
+			if ( /\.php$/i.test( last ) || '' === last ) {
+				for ( const v of url.searchParams.values() ) {
+					const name = v.split( '/' ).filter( Boolean ).pop() || '';
+					if ( isFile( name ) && ! /\.php$/i.test( name ) ) return name;
+				}
+				return '';
+			}
+			return isFile( last ) ? last : '';
+		} catch ( e ) {
+			return '';
+		}
+	}
+
+	// A link's text: a file's name for uploads, the address otherwise.
+	function entryUrlLabel( u ) {
+		const file = entryFileName( u );
+		if ( file ) return file;
+		try {
+			const url = new URL( u );
 			return url.host + ( url.pathname.replace( /\/$/, '' ) || '' );
 		} catch ( e ) {
 			return u;
 		}
 	}
 
+	// An uploaded photo shows as a thumbnail. Only for files on this site:
+	// an image address someone typed into a website field would otherwise
+	// load from a third party the moment staff opened the entry.
+	function entryImageThumb( u ) {
+		const file = entryFileName( u );
+		if ( ! /\.(jpe?g|png|gif|webp|avif)$/i.test( file ) ) return '';
+		try {
+			if ( new URL( u ).origin !== window.location.origin ) return '';
+		} catch ( e ) {
+			return '';
+		}
+		const href = esc( safeHref( u ) );
+		return `<a class="minn-ep-thumb" href="${ href }" target="_blank" rel="noopener" title="${ esc( file ) }"><img src="${ href }" alt="${ esc( file ) }" loading="lazy" decoding="async"><span>${ esc( file ) }</span></a>`;
+	}
+
 	function entryValueHtml( r ) {
 		const raw = String( r.value == null ? '' : r.value );
 		const lines = raw.split( /\n+/ ).map( ( l ) => l.trim() ).filter( Boolean );
 		if ( lines.length && lines.every( ( l ) => /^https?:\/\//i.test( l ) ) && ( r.type === 'url' || lines.length > 1 || /^https?:\/\/\S+$/i.test( raw.trim() ) ) ) {
+			const thumbs = r.type === 'url' ? lines.map( entryImageThumb ) : [];
+			if ( thumbs.length && thumbs.some( Boolean ) ) {
+				const links = lines.filter( ( l, i ) => ! thumbs[ i ] ).map( ( l ) => `<a href="${ esc( safeHref( l ) ) }" target="_blank" rel="noopener">${ esc( entryUrlLabel( l ) ) }</a>` ).join( '<br>' );
+				return `<div class="minn-ep-thumbs">${ thumbs.filter( Boolean ).join( '' ) }</div>${ links ? `<div class="minn-ep-thumb-files">${ links }</div>` : '' }`;
+			}
 			return lines.map( ( l ) => `<a href="${ esc( safeHref( l ) ) }" target="_blank" rel="noopener">${ esc( entryUrlLabel( l ) ) }</a>` ).join( '<br>' );
 		}
 		if ( entryEmailish( raw ) ) return `<a href="mailto:${ esc( raw.trim() ) }">${ esc( raw ) }</a>`;

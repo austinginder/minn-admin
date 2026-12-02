@@ -4315,6 +4315,18 @@ button.minn-ac-item.minn-of-item { display: flex; align-items: center; gap: 8px;
 .minn-ep-answer dt { font-size: 13px; color: var(--text3); overflow-wrap: anywhere; }
 .minn-ep-answer dd { margin: 0; font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
 .minn-ep-pre { white-space: pre-wrap; }
+.minn-ep-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.minn-ep-thumb {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  color: var(--text2); font-size: 12px; text-decoration: none;
+}
+.minn-ep-thumb img {
+  display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--panel2);
+}
+.minn-ep-thumb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.minn-ep-thumb:hover img { border-color: var(--accent2); }
+.minn-ep-thumb-files { margin-top: 8px; }
 .minn-ep-side-meta .minn-ep-answer { grid-template-columns: 84px minmax(0, 1fr); }
 .minn-ep-side-meta .minn-ep-answer dd { font-size: 13.5px; color: var(--text2); }
 .minn-ep-actlist { display: flex; flex-direction: column; gap: 8px; }
