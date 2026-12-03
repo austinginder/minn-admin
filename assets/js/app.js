@@ -1483,7 +1483,8 @@
 		navigation: [ __( 'Design' ), __( 'Navigation' ) ],
 		navedit: [ __( 'Design' ), __( 'Menu' ) ],
 		widgets: [ __( 'Widgets' ), __( 'Sidebars & footers' ) ],
-		extensions: [ __( 'Extensions' ), __( 'Installed' ) ],
+		// Sub is dynamic — extTopbarSub() names the active tab.
+		extensions: [ __( 'Extensions' ), '' ],
 		posttypes: [ __( 'Structure' ), __( 'Post types, taxonomies & terms' ) ],
 		settings: [ __( 'Settings' ), __( 'Site' ) ],
 		stats: [ __( 'Stats' ), __( 'Traffic' ) ],
@@ -1518,6 +1519,17 @@
 		if ( bits.length === 1 ) return bits[ 0 ];
 		if ( bits.length === 2 ) return bits[ 0 ] + ' & ' + bits[ 1 ];
 		return bits[ 0 ] + ', ' + bits.slice( 1, -1 ).join( ', ' ) + ' & ' + bits[ bits.length - 1 ];
+	}
+
+	// Topbar badge for Extensions: the tab on screen, so "Add plugin" and
+	// "Add theme" read as one tab of the section. Mirrors renderExtensions(),
+	// which falls back to Plugins when the user lacks a tab's capability.
+	function extTopbarSub() {
+		const tab = state.extTab;
+		if ( tab === 'themes' && B.caps.themes ) return __( 'Themes' );
+		if ( tab === 'translations' && B.caps.updateLanguages ) return __( 'Translations' );
+		if ( tab === 'licenses' && B.caps.licenses ) return __( 'Licenses' );
+		return __( 'Plugins' );
 	}
 
 	/* ===== Toast ===== */
@@ -5341,6 +5353,8 @@
 			subEl.textContent = sec ? storeSectionTitle( sec ) : 'WooCommerce';
 		} else if ( state.route === 'content' ) {
 			subEl.textContent = contentTopbarSub();
+		} else if ( state.route === 'extensions' ) {
+			subEl.textContent = extTopbarSub();
 		} else if ( state.route === 'users' ) {
 			subEl.textContent = ( state.usersTab || 'people' ) === 'roles' ? __( 'Role defaults' ) : __( 'People' );
 		} else if ( surface && surface.family && surfacesInFamily( surface.family ).length > 1 ) {
@@ -26140,6 +26154,7 @@
 				if ( state.extTab === btn.dataset.xtab ) return;
 				const next = btn.dataset.xtab;
 				state.extTab = next;
+				renderTopbar();
 				// Plugins and Themes have different filter sets — reset when switching.
 				state.extFilter = 'all';
 				state.extSearch = '';

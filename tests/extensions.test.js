@@ -65,6 +65,20 @@ const { BASE, launch, login, reporter } = require( './helpers' );
 	t.check( 'icons link to the wp.org directory', cards.orgLinks > 5 && cards.linked >= cards.orgLinks, JSON.stringify( cards ) );
 	t.check( 'non-wp.org plugins keep the letter tile', cards.minnLetterTile, '' );
 
+	/* ===== Topbar badge names the active tab (Extensions is the section,
+	 * Plugins / Themes / Translations / Licenses its tabs) ===== */
+	const sub = () => page.evaluate( () => ( document.getElementById( 'minn-sub' ) || {} ).textContent.trim() );
+	t.check( 'topbar badge names the Plugins tab', ( await sub() ) === 'Plugins', await sub() );
+	for ( const tab of [ 'themes', 'translations', 'licenses', 'plugins' ] ) {
+		const btn = await page.$( `[data-xtab="${ tab }"]` );
+		if ( ! btn ) continue;
+		const label = ( await btn.evaluate( ( b ) => b.childNodes[ 0 ].textContent ) ).trim();
+		await btn.click();
+		await page.waitForFunction( ( l ) => ( document.getElementById( 'minn-sub' ) || {} ).textContent.trim() === l, label, { timeout: 5000 } ).catch( () => null );
+		t.check( `topbar badge follows the ${ label } tab`, ( await sub() ) === label, await sub() );
+	}
+	await page.waitForSelector( '.minn-plugin', { timeout: 15000 } );
+
 	/* ===== Author lines: linked when a URI exists, no duplicated cite ===== */
 	const authors = await page.evaluate( () => {
 		const rows = [ ...document.querySelectorAll( '.minn-plugin-author' ) ];
