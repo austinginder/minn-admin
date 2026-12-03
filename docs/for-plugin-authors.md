@@ -1540,7 +1540,13 @@ rendering something unsafe.
 Panel fields also accept `help` (rendered under the control), `counter` (a live
 length readout such as the SEO title's 60, turning red past the limit), and `cond`
 (conditional visibility in the ACF format `[[{ f, op, v }]]` over sibling field
-names; a hidden field keeps its value and round-trips untouched). Since 0.35.0 a
+names; a hidden field keeps its value and round-trips untouched). A field may also
+carry `section`, a heading: consecutive fields with the same `section` draw under it,
+a panel with three or more opens with a row of links to them, and a section whose
+fields are all hidden by `cond` hides with them. The bundled ACF panel sends each
+tab's and accordion's label this way. When the post type has no `editor` support
+there is no body to write, so the editor draws your panel's fields in the main
+column instead of behind a door on the rail. Since 0.35.0 a
 fields route may include a `preview` object alongside `groups` — `{ url, title,
 description, fields, vars }` — and Minn renders it as a search-result snippet above
 the fields: `fields` maps a preview line to the field name that drives it, and

@@ -5417,6 +5417,32 @@ button.minn-ac-item:hover { background: var(--hover); }
 .minn-panel-field.inline .minn-field-label { margin-bottom: 0; }
 .minn-panel-field.inline .minn-toggle-info { min-width: 0; }
 .minn-panel-locked { font-size: 12px; color: var(--text3); padding-top: 2px; }
+/* Sections: an ACF tab or accordion label heads the fields after it. The
+   jump row sticks to the top of whatever scrolls the fields. */
+.minn-panel-section:not([hidden]) { display: flex; flex-direction: column; gap: 11px; padding-top: 14px; margin-top: 3px; border-top: 1px solid var(--border); }
+.minn-panel-section-title { font-size: 14px; font-weight: 650; color: var(--text); margin: 0; letter-spacing: -0.1px; }
+.minn-panel-section-title:focus { outline: none; }
+.minn-panel-section-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+.minn-panel-jump { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: 0; z-index: 3; padding: 8px 0 10px; margin-bottom: -4px; background: var(--panel); border-bottom: 1px solid var(--border); }
+.minn-panel-jump .minn-chip { cursor: pointer; }
+.minn-panel-jump .minn-chip:hover { color: var(--text); border-color: var(--border2); }
+/* A type with no body: its fields fill the main column, one card per section. */
+.minn-editor-body[hidden] { display: none; }
+.minn-editor-fields { margin-top: 18px; padding-bottom: 40px; }
+.minn-editor-fields-inner { display: flex; flex-direction: column; gap: 22px; }
+.minn-editor-fields-title { font-size: 12px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 8px; }
+.minn-editor-fields .minn-panel-fields { gap: 14px; }
+.minn-editor-fields .minn-panel-group { margin-top: 10px; }
+.minn-editor-fields .minn-panel-jump { background: var(--bg); border-bottom: 0; padding: 10px 0; }
+.minn-editor-fields .minn-panel-section:not([hidden]) { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px 18px; margin-top: 0; gap: 13px; scroll-margin-top: 60px; }
+.minn-editor-fields .minn-panel-section-title { font-size: 15px; }
+.minn-editor-fields-empty { font-size: 13.5px; color: var(--text3); padding: 18px; border: 1px dashed var(--border2); border-radius: 12px; }
+@media (max-width: 760px) {
+  /* One line that scrolls sideways, so the sticky row keeps the screen. */
+  .minn-panel-jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .minn-panel-jump::-webkit-scrollbar { display: none; }
+  .minn-panel-jump .minn-chip { flex: none; white-space: nowrap; }
+}
 .minn-field-count { font-size: 11px; color: var(--text3); margin-top: 3px; text-align: end; font-variant-numeric: tabular-nums; }
 .minn-field-count.over { color: var(--red, #e5484d); }
 

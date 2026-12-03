@@ -2119,10 +2119,25 @@ function minn_admin_acf_fields_payload( $post_id, $post_type ) {
 	$groups = minn_admin_acf_groups_for( $post_id, $post_type );
 	$terms  = minn_admin_acf_groups_term_writes( $groups );
 	foreach ( $groups as $group ) {
-		$fields = acf_get_fields( $group );
-		$mapped = array();
-		$locked = 0;
+		$fields  = acf_get_fields( $group );
+		$mapped  = array();
+		$locked  = 0;
+		$section = '';
+		$tab     = '';
 		foreach ( (array) $fields as $f ) {
+			// Tabs and accordions are how the group is arranged on ACF's
+			// screen. Their labels head the fields after them, so a long
+			// group reads in the sections its author chose. An accordion
+			// endpoint hands the fields after it back to their tab.
+			if ( 'tab' === ( $f['type'] ?? '' ) ) {
+				$tab     = trim( wp_strip_all_tags( (string) ( $f['label'] ?? '' ) ) );
+				$section = $tab;
+				continue;
+			}
+			if ( 'accordion' === ( $f['type'] ?? '' ) ) {
+				$section = empty( $f['endpoint'] ) ? trim( wp_strip_all_tags( (string) ( $f['label'] ?? '' ) ) ) : $tab;
+				continue;
+			}
 			if ( in_array( $f['type'] ?? '', MINN_ADMIN_ACF_CHROME_TYPES, true ) ) {
 				continue;
 			}
@@ -2140,6 +2155,7 @@ function minn_admin_acf_fields_payload( $post_id, $post_type ) {
 					$by_key[ $rep['key'] ] = $rep['name'];
 					$rep                   = minn_admin_acf_public_field( $rep );
 					$rep['_cond']          = $cond;
+					$rep['section']        = $section;
 					$mapped[]              = $rep;
 				} else {
 					$locked++;
@@ -2153,6 +2169,7 @@ function minn_admin_acf_fields_payload( $post_id, $post_type ) {
 					$by_key[ $fx['key'] ] = $fx['name'];
 					$fx                   = minn_admin_acf_public_field( $fx );
 					$fx['_cond']          = $cond;
+					$fx['section']        = $section;
 					$mapped[]             = $fx;
 				} else {
 					$locked++;
@@ -2166,6 +2183,7 @@ function minn_admin_acf_fields_payload( $post_id, $post_type ) {
 			}
 			$by_key[ $simple['key'] ] = $simple['name'];
 			$simple['_cond']          = $cond;
+			$simple['section']        = $section;
 			$mapped[]                 = $simple;
 		}
 		if ( $mapped || $locked ) {
@@ -2189,6 +2207,9 @@ function minn_admin_acf_fields_payload( $post_id, $post_type ) {
 		foreach ( $group['fields'] as $f ) {
 			$cond = $f['_cond'];
 			unset( $f['_cond'], $f['key'] ); // key is internal — the panel keys inputs by name
+			if ( isset( $f['section'] ) && '' === $f['section'] ) {
+				unset( $f['section'] );
+			}
 			if ( $cond ) {
 				$all_mapped = true;
 				foreach ( $cond as $rules ) {

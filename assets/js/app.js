@@ -37299,7 +37299,39 @@
 				ed.panelBase[ desc.id ] = JSON.parse( JSON.stringify( seeded ) );
 			} catch ( e ) { /* panel just doesn't render */ }
 		} ) );
+		ed.panelsLoaded = true;
 		if ( ed.panels.length && state.route === 'editor' && state.editor === ed ) renderEditorSide();
+		if ( ed.noBody && state.route === 'editor' && state.editor === ed ) renderEditorInlineFields();
+	}
+
+	/** A body-less type's field panels, drawn in the main column. Status
+	 * panels stay on the rail. Each draw binds a fresh inner node, so a
+	 * redraw never stacks listeners on the column. */
+	function renderEditorInlineFields() {
+		const ed = state.editor;
+		const el = $( '#minn-editor-fields' );
+		if ( ! ed || ! ed.noBody || ! el ) return;
+		// Panels land in the order their routes answer; the page keeps the
+		// order they were registered in.
+		const order = ( B.editorPanels || [] ).map( ( d ) => d.id );
+		const panels = ( ed.panels || [] ).filter( ( p ) => ! p.status )
+			.sort( ( x, y ) => order.indexOf( x.desc.id ) - order.indexOf( y.desc.id ) );
+		const inner = document.createElement( 'div' );
+		inner.className = 'minn-editor-fields-inner';
+		if ( ! ed.panelsLoaded ) {
+			inner.innerHTML = `<div class="minn-loading">${ esc( __( 'Loading fields…' ) ) }</div>`;
+		} else if ( ! panels.length ) {
+			inner.innerHTML = `<div class="minn-editor-fields-empty">${ esc( __( 'This content type has no body, and no fields to fill in here. The title and the settings on the right save as usual.' ) ) }</div>`;
+		} else {
+			inner.innerHTML = panels.map( ( p ) => `
+				<div class="minn-editor-fields-panel">
+					${ panels.length > 1 ? `<h2 class="minn-editor-fields-title">${ esc( p.desc.label ) }</h2>` : '' }
+					${ editorPanelFieldsHtml( ed, p ) }
+				</div>` ).join( '' );
+		}
+		el.replaceChildren( inner );
+		if ( panels.length && ed.panelsLoaded ) bindEditorPanelFields( inner, ed );
+		el.inert = ed.lockState === 'taken' || ed.lockState === 'blocked';
 	}
 
 	/* ===== Code syntax highlighting (no dependencies) ===== */
@@ -37629,7 +37661,12 @@
 			// a Minn edit to the stale copy would silently never render. Block-
 			// native builders (Etch, Divi 5) stay editable; islands protect them.
 			const builder = p.minn_builder || null;
-			const mode = builder && builder.owns_content ? 'locked' : editorModeFor( raw );
+			// A type registered without 'editor' support has no body: wp/v2
+			// leaves `content` out entirely. Its fields are the whole item, so
+			// they draw where the body would be, and locked mode keeps every
+			// save from sending a content key the type never had.
+			const noBody = ! ( 'content' in p );
+			const mode = noBody || ( builder && builder.owns_content ) ? 'locked' : editorModeFor( raw );
 			if ( ! editorTargetIs( type, id ) ) return false;
 			state.editor = {
 				id: p.id,
@@ -37639,6 +37676,7 @@
 				content: '',
 				islands: [],
 				mode,
+				noBody,
 				builder,
 				editUrl: B.site.adminUrl + 'post.php?post=' + p.id + '&action=edit',
 				status: p.status,
@@ -37738,7 +37776,8 @@
 			loadEditorPpp( state.editor );
 			// A crash or an abandoned session leaves an autosave revision newer
 			// than the post — surface it instead of silently forgetting it.
-			api( `wp/v2/${ type }/${ p.id }/autosaves?_fields=id,modified` )
+			// Core registers no autosaves route for a type without a body.
+			if ( ! noBody ) api( `wp/v2/${ type }/${ p.id }/autosaves?_fields=id,modified` )
 				.then( ( revs ) => {
 					const latest = Array.isArray( revs ) && revs[ 0 ];
 					if ( latest && p.modified && latest.modified > p.modified
@@ -37748,7 +37787,7 @@
 					}
 				} )
 				.catch( () => {} );
-			if ( mode === 'locked' ) {
+			if ( mode === 'locked' && ! noBody ) {
 				// Try to upgrade the read-only preview to fully rendered markup;
 				// fall back to the stripped raw markup if rendering fails.
 				api( `wp/v2/${ type }/${ p.id }?_fields=content.rendered` )
@@ -37789,9 +37828,10 @@
 			// discussion, excerpt or page attributes. New patterns are synced
 			// (the default: no 'unsynced' status meta is written on create).
 			const isPattern = newType === 'blocks';
+			const noBody = !! ( sup && Object.keys( sup ).length && ! sup.editor );
 			if ( ! editorTargetIs( type, id ) ) return false;
 			state.editor = {
-				id: null, type: newType, title: '', content: '', status: 'draft', mode: 'blocks',
+				id: null, type: newType, title: '', content: '', status: 'draft', mode: noBody ? 'locked' : 'blocks', noBody,
 				date: null, newDate: null, slug: '', slugValue: '', link: '', savedAt: null, categoryIds: new Set(),
 				tagIds: new Set(), tags: [],
 				revisions: null, panels: null,
@@ -39691,34 +39731,68 @@
 			</div>`;
 	}
 
-	/** Panel field body (modal). Doors on the rail open this in a large modal. */
+	/** Panel field body. Doors on the rail open this in a large modal; a
+	 * type with no body draws it in the main column instead. Fields that
+	 * carry a `section` (an ACF tab or accordion label) are grouped under
+	 * that heading, and a panel with several sections opens with a row of
+	 * links to them. */
 	function editorPanelFieldsHtml( ed, p ) {
 		const pid = p.desc.id;
 		const values = ed.panelValues[ pid ] || {};
 		const lockedTotal = p.groups.reduce( ( n, g ) => n + ( g.locked || 0 ), 0 );
+		const fieldRow = ( f ) => {
+			const inline = f.type === 'true_false' || f.type === 'toggle';
+			const help = f.help ? `<div class="minn-toggle-desc">${ esc( f.help ) }</div>` : '';
+			// A declared counter renders a live length readout
+			// (SEO title 60 / description 160 convention).
+			const count = f.counter ? `<div class="minn-field-count" data-pfcount="${ esc( `${ pid }:${ f.name }` ) }" data-pfmax="${ esc( String( f.counter ) ) }"></div>` : '';
+			// Inline (toggle) rows keep the switch on the right;
+			// help rides under the label so the row stays a row.
+			const body = inline
+				? `<div class="minn-toggle-info"><div class="minn-field-label">${ esc( f.label ) }</div>${ help }</div>
+					${ panelInput( pid, f, values[ f.name ] ) }`
+				: `<div class="minn-field-label">${ esc( f.label ) }</div>
+					${ panelInput( pid, f, values[ f.name ] ) }${ count }${ help }`;
+			return `
+			<div class="minn-panel-field${ inline ? ' inline' : '' }"${ f.cond ? ` data-pfcond="${ esc( JSON.stringify( f.cond ) ) }"` : '' }>
+				${ body }
+			</div>`;
+		};
+		// Consecutive fields with the same section form one run.
+		const sections = [];
+		const groupHtml = p.groups.map( ( g ) => {
+			const runs = [];
+			g.fields.forEach( ( f ) => {
+				const name = f.section ? String( f.section ) : '';
+				const last = runs[ runs.length - 1 ];
+				if ( last && last.name === name ) last.fields.push( f );
+				else runs.push( { name, fields: [ f ] } );
+			} );
+			return `
+				${ p.groups.length > 1 ? `<div class="minn-panel-group">${ esc( g.group ) }</div>` : '' }
+				${ runs.map( ( run ) => {
+					if ( ! run.name ) return run.fields.map( fieldRow ).join( '' );
+					const idx = sections.length;
+					sections.push( run.name );
+					return `
+					<section class="minn-panel-section" data-pfsection="${ idx }" aria-label="${ esc( run.name ) }">
+						<h3 class="minn-panel-section-title" tabindex="-1">${ esc( run.name ) }</h3>
+						${ run.fields.map( fieldRow ).join( '' ) }
+					</section>`;
+				} ).join( '' ) }`;
+		} ).join( '' );
+		// A name met again (a tab picking up after an accordion inside it)
+		// heads its run, but the row links only its first.
+		const firsts = sections.map( ( name, i ) => [ name, i ] ).filter( ( [ name ], i ) => sections.indexOf( name ) === i );
+		const jump = firsts.length >= 3 ? `
+			<nav class="minn-panel-jump" aria-label="${ esc( __( 'Sections' ) ) }">
+				${ firsts.map( ( [ name, i ] ) => `<button type="button" class="minn-chip" data-pfjump="${ i }">${ esc( name ) }</button>` ).join( '' ) }
+			</nav>` : '';
 		return `
 			<div class="minn-panel-fields">
 			${ serpPreviewHtml( p ) }
-				${ p.groups.map( ( g ) => `
-					${ p.groups.length > 1 ? `<div class="minn-panel-group">${ esc( g.group ) }</div>` : '' }
-					${ g.fields.map( ( f ) => {
-						const inline = f.type === 'true_false' || f.type === 'toggle';
-						const help = f.help ? `<div class="minn-toggle-desc">${ esc( f.help ) }</div>` : '';
-						// A declared counter renders a live length readout
-						// (SEO title 60 / description 160 convention).
-						const count = f.counter ? `<div class="minn-field-count" data-pfcount="${ esc( `${ pid }:${ f.name }` ) }" data-pfmax="${ esc( String( f.counter ) ) }"></div>` : '';
-						// Inline (toggle) rows keep the switch on the right;
-						// help rides under the label so the row stays a row.
-						const body = inline
-							? `<div class="minn-toggle-info"><div class="minn-field-label">${ esc( f.label ) }</div>${ help }</div>
-								${ panelInput( pid, f, values[ f.name ] ) }`
-							: `<div class="minn-field-label">${ esc( f.label ) }</div>
-								${ panelInput( pid, f, values[ f.name ] ) }${ count }${ help }`;
-						return `
-						<div class="minn-panel-field${ inline ? ' inline' : '' }"${ f.cond ? ` data-pfcond="${ esc( JSON.stringify( f.cond ) ) }"` : '' }>
-							${ body }
-						</div>`;
-					} ).join( '' ) }` ).join( '' ) }
+				${ jump }
+				${ groupHtml }
 				${ lockedTotal && ed.id ? `<div class="minn-panel-locked">${ lockedTotal } advanced field${ lockedTotal === 1 ? '' : 's' } — <a href="${ esc( B.site.adminUrl ) }post.php?post=${ ed.id }&action=edit">${ esc( __( 'edit in wp-admin ↗' ) ) }</a></div>` : '' }
 			</div>`;
 	}
@@ -40116,7 +40190,39 @@
 					return dep ? formControlValue( dep ) : '';
 				} );
 			} );
+			// A section whose every field is hidden goes too, heading and
+			// jump link with it.
+			$$( '[data-pfsection]', root ).forEach( ( sec ) => {
+				const empty = ! $$( '.minn-panel-field', sec ).some( ( row ) => ! row.hidden );
+				sec.hidden = empty;
+				const link = root.querySelector( `[data-pfjump="${ sec.dataset.pfsection }"]` );
+				if ( link ) link.hidden = empty;
+			} );
 		};
+		// Section links scroll the one container the fields sit in (the
+		// dialog body, or the page for a body-less type).
+		$$( '[data-pfjump]', root ).forEach( ( btn ) => btn.addEventListener( 'click', () => {
+			const sec = root.querySelector( `[data-pfsection="${ btn.dataset.pfjump }"]` );
+			if ( ! sec ) return;
+			let sc = sec.parentElement;
+			while ( sc && sc !== document.body ) {
+				const oy = getComputedStyle( sc ).overflowY;
+				if ( ( oy === 'auto' || oy === 'scroll' ) && sc.scrollHeight > sc.clientHeight ) break;
+				sc = sc.parentElement;
+			}
+			if ( ! sc || sc === document.body ) sc = document.scrollingElement || document.documentElement;
+			const jump = root.querySelector( '.minn-panel-jump' );
+			const pad = jump && getComputedStyle( jump ).position === 'sticky' ? jump.offsetHeight - 1 : 8;
+			const top = sc === ( document.scrollingElement || document.documentElement ) ? 0 : sc.getBoundingClientRect().top;
+			sc.scrollTop += sec.getBoundingClientRect().top - top - pad;
+			// The heading takes focus, not the first control: a date field
+			// opens its calendar on focus.
+			const head = sec.querySelector( '.minn-panel-section-title' );
+			if ( head ) head.focus( { preventScroll: true } );
+		} ) );
+		// Editors that replace the hosting dialog hand the writer back to it
+		// when they close; fields drawn in the page redraw in place instead.
+		const fieldsReturn = () => editorSideReturn() || ( root.closest( '#minn-editor-fields' ) ? () => renderEditorInlineFields() : null );
 		$$( '[data-pf]', root ).forEach( ( input ) => {
 			const write = ( val ) => {
 				const [ pid, name ] = input.dataset.pf.split( ':' );
@@ -40154,7 +40260,7 @@
 					e.preventDefault();
 					const cur = input._rtValue !== undefined ? input._rtValue : ( input.dataset.rt || '' );
 					const label = input.closest( '.minn-panel-field' )?.querySelector( '.minn-field-label' )?.textContent.trim();
-					const ret = editorSideReturn();
+					const ret = fieldsReturn();
 					closeModal();
 					openRichTextModal( cur, ( out ) => {
 						input._rtValue = out;
@@ -40174,7 +40280,7 @@
 					e.preventDefault();
 					let items = [];
 					try { items = JSON.parse( input.dataset.gal || '[]' ); } catch ( err ) {}
-					const ret = editorSideReturn();
+					const ret = fieldsReturn();
 					closeModal();
 					openImagesEditor( null, null, null, null, {
 						items: items.map( ( x ) => ( { id: x.id, thumb: x.url || '' } ) ),
@@ -40819,7 +40925,8 @@
 		const dateValue = ( ed.newDate || ( ed.date ? ed.date.slice( 0, 16 ) : '' ) );
 		const historyRows = historyRowsFor( ed );
 		const showAttrs = !!( ed.supportsParent || ( ed.templates && ed.templates.length ) || ed.supportsOrder );
-		const panelDoors = ( ed.panels || [] ).map( ( p ) => editorDoorHtml( {
+		// A body-less type shows its field panels in the main column.
+		const panelDoors = ( ed.panels || [] ).filter( ( p ) => ! ed.noBody || p.status ).map( ( p ) => editorDoorHtml( {
 			id: 'panel:' + p.desc.id,
 			title: p.desc.label,
 			sub: p.desc.sub || '',
@@ -41157,6 +41264,8 @@
 		const title = $( '#minn-editor-title' );
 		if ( body && state.editor && state.editor.mode !== 'locked' ) body.contentEditable = on ? 'true' : 'false';
 		if ( title ) title.disabled = ! on;
+		const fields = $( '#minn-editor-fields' );
+		if ( fields ) fields.inert = ! on;
 	}
 
 	function releaseLock( ed ) {
@@ -41530,7 +41639,7 @@
 		: /* translators: %s: the page builder's name. */ sprintf( esc( __( 'Built with %s. Its blocks are preserved exactly; the text around them is editable here.' ) ), `<b>${ esc( ed.builder.name ) }</b>` ) }
 					${ esc( ed.builder.edit_blocked ) }</span>
 				</div>` : '' }
-				${ locked && ! ( ed.builder && ed.builder.owns_content ) ? `
+				${ locked && ! ed.noBody && ! ( ed.builder && ed.builder.owns_content ) ? `
 				<div class="minn-editor-locked-note">
 					Minn couldn't safely parse this ${ ed.type === 'pages' ? 'page' : 'post' }'s block structure,
 					so the body is read-only — the title can still be edited here.
@@ -41556,8 +41665,8 @@
 					<button type="button" tabindex="-1" class="minn-tool" data-cmd="removeFormat" title="${ esc( __( 'Clear formatting' ) ) }" aria-label="${ esc( __( 'Clear formatting' ) ) }">${ icon( 'eraser' ) }</button>
 					<span class="minn-tool-hint" aria-hidden="true">${ esc( __( 'type / for blocks' ) ) }</span>
 				</div>` }
-				<div class="minn-editor-body${ locked ? ' locked' : '' }" id="minn-editor-body" contenteditable="${ locked ? 'false' : 'true' }" role="textbox" aria-multiline="true" aria-label="${ esc( __( 'Post content' ) ) }"></div>
-				<div class="minn-editor-stats" id="minn-editor-stats" role="button" tabindex="0" aria-label="${ esc( __( 'Writing stats' ) ) }"></div>
+				<div class="minn-editor-body${ locked ? ' locked' : '' }" id="minn-editor-body" contenteditable="${ locked ? 'false' : 'true' }" role="textbox" aria-multiline="true" aria-label="${ esc( __( 'Post content' ) ) }"${ ed.noBody ? ' hidden' : '' }></div>
+				${ ed.noBody ? '<div class="minn-editor-fields" id="minn-editor-fields"></div>' : `<div class="minn-editor-stats" id="minn-editor-stats" role="button" tabindex="0" aria-label="${ esc( __( 'Writing stats' ) ) }"></div>` }
 			</div>
 			<div class="minn-editor-side" id="minn-editor-side"></div>
 		</div>`;
@@ -41634,6 +41743,7 @@
 				}
 			} );
 		}
+		if ( ed.noBody ) renderEditorInlineFields();
 		ensureEditorStyles();
 		renderBackupNotice();
 		renderLocalNetNotice();
