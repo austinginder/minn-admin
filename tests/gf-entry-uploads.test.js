@@ -7,7 +7,11 @@
  * the file. A protected Gravity Forms download (index.php?gf-download=…)
  * is named after the file in its parameter, never "index.php". An image
  * address typed into a website field is a plain link: nothing loads from
- * another site when the entry opens.
+ * another site when the entry opens. Nor from this site: an address that
+ * names an image but runs a script (admin-ajax.php?…&f=a.jpg, a query on
+ * the front page) stays a link, so opening an entry can't make staff's
+ * browser send a request a visitor wrote. Only files under uploads and the
+ * protected download shape show as pictures.
  *
  * Fixtures: the suite adds a disposable form (name, email, a multi-file
  * upload, a website field) and one entry over gf/v2, pointing the upload
@@ -33,8 +37,10 @@ const { BASE, launch, login, reporter } = require( './helpers' );
 
 	// Off-site loads are what the website-field check is about.
 	const offsite = [];
+	const probes = [];
 	page.on( 'request', ( r ) => {
 		if ( /example\.net/.test( r.url() ) ) offsite.push( r.url() );
+		if ( /minn_suite_probe/.test( r.url() ) ) probes.push( r.url() );
 	} );
 
 	const stamp = String( Date.now() ).slice( -6 );
@@ -52,6 +58,10 @@ const { BASE, launch, login, reporter } = require( './helpers' );
 				{ id: 2, type: 'email', label: 'Email' },
 				{ id: 3, type: 'fileupload', label: 'Photos or plans', multipleFiles: true },
 				{ id: 4, type: 'website', label: 'Website' },
+				{ id: 5, type: 'website', label: 'Ajax site' },
+				{ id: 6, type: 'website', label: 'Front site' },
+				{ id: 7, type: 'website', label: 'Path site' },
+				{ id: 8, type: 'website', label: 'Invoice site' },
 			],
 		} } );
 		formId = form.body && form.body.id;
@@ -67,6 +77,11 @@ const { BASE, launch, login, reporter } = require( './helpers' );
 			// would be stored as one file named after the whole string.
 			3: [ photo, token ],
 			4: 'https://example.net/pixel.png',
+			// Same-site addresses that name an image but run a script.
+			5: `${ site }/wp-admin/admin-ajax.php?action=minn_suite_probe&f=a.jpg`,
+			6: `${ site }/?minn_suite_probe=1&f=a.jpg`,
+			7: `${ site }/wp-admin/admin-post.php/a.jpg?action=minn_suite_probe`,
+			8: 'https://example.net/dl.php?f=invoice.pdf',
 		} } );
 		entryId = entry.body && entry.body.id;
 		t.check( 'a disposable entry', !! entryId, JSON.stringify( entry.status ) );
@@ -85,6 +100,14 @@ const { BASE, launch, login, reporter } = require( './helpers' );
 				links: row ? [ ...row.querySelectorAll( '.minn-ep-thumb-files a' ) ].map( ( a ) => a.textContent.trim() ) : [],
 				siteImg: site ? !! site.querySelector( 'img' ) : null,
 				siteLink: site ? ( site.querySelector( 'a' ) || {} ).href : null,
+				scriptImgs: [ 'Ajax site', 'Front site', 'Path site' ].map( ( label ) => {
+					const a = [ ...el.querySelectorAll( '.minn-ep-answer' ) ].find( ( x ) => x.querySelector( 'dt' ).textContent.trim() === label );
+					return a ? ( a.querySelector( 'img' ) ? 'img' : ( a.querySelector( 'a' ) ? 'link' : 'none' ) ) : 'missing';
+				} ),
+				invoice: ( () => {
+					const a = [ ...el.querySelectorAll( '.minn-ep-answer' ) ].find( ( x ) => x.querySelector( 'dt' ).textContent.trim() === 'Invoice site' );
+					return a && a.querySelector( 'a' ) ? a.querySelector( 'a' ).textContent.trim() : '';
+				} )(),
 			};
 		} );
 		t.check( 'the uploads sit under their label, not as the message', view.inAnswers && ! view.asMessage, JSON.stringify( view ) );
@@ -92,6 +115,9 @@ const { BASE, launch, login, reporter } = require( './helpers' );
 		t.check( 'a protected download is named after its file', view.links.includes( 'site-plan.pdf' ) && ! view.links.some( ( l ) => /index\.php/.test( l ) ), JSON.stringify( view.links ) );
 		t.check( 'an image address in a website field stays a link', false === view.siteImg && /example\.net/.test( String( view.siteLink ) ), JSON.stringify( view ) );
 		t.check( 'nothing loads from another site', 0 === offsite.length, JSON.stringify( offsite ) );
+		t.check( 'an image name on a script address stays a link', view.scriptImgs.every( ( k ) => 'link' === k ), JSON.stringify( view.scriptImgs ) );
+		t.check( 'opening the entry sends none of those requests', 0 === probes.length, JSON.stringify( probes ) );
+		t.check( 'a file on another site is labelled with its site', /^example\.net\//.test( view.invoice ), view.invoice );
 
 	} finally {
 		if ( entryId ) await api( `gf/v2/entries/${ entryId }?force=1`, { method: 'DELETE' } ).catch( () => {} );

@@ -20309,7 +20309,7 @@
 				${ fieldRows.map( ( r ) => {
 					const raw = String( r.value == null ? '' : r.value );
 					let val;
-					if ( r.type === 'url' && /^https?:\/\//.test( raw ) ) {
+					if ( r.type === 'url' && /^https?:\/\//i.test( raw ) ) {
 						val = entryValueHtml( r );
 					} else if ( isEmailish( raw ) ) {
 						val = `<a href="mailto:${ esc( raw.trim() ) }">${ esc( raw ) }</a>`;
@@ -21944,30 +21944,54 @@
 		}
 	}
 
-	// A link's text: a file's name for uploads, the address otherwise.
+	// A link's text: a file's name for uploads on this site, the address
+	// otherwise, so a file on another site never reads as one of the uploads.
 	function entryUrlLabel( u ) {
-		const file = entryFileName( u );
-		if ( file ) return file;
 		try {
 			const url = new URL( u );
+			const file = url.origin === window.location.origin ? entryFileName( u ) : '';
+			if ( file ) return file;
 			return url.host + ( url.pathname.replace( /\/$/, '' ) || '' );
 		} catch ( e ) {
 			return u;
 		}
 	}
 
-	// An uploaded photo shows as a thumbnail. Only for files on this site:
-	// an image address someone typed into a website field would otherwise
-	// load from a third party the moment staff opened the entry.
+	// An uploaded photo shows as a thumbnail, and an image loads the moment
+	// the entry opens, with staff's cookies. So only two shapes qualify: a
+	// plain file under this site's uploads, and Gravity Forms' protected
+	// download (index.php with only its own parameters). Any other address,
+	// on this site or not, could be a request that does something.
+	const GF_DOWNLOAD_PARAMS = [ 'gf-download', 'form-id', 'field-id', 'entry-id', 'hash', 'dl' ];
 	function entryImageThumb( u ) {
+		if ( ! /^https?:\/\/\S+$/i.test( u ) ) return '';
 		const file = entryFileName( u );
 		if ( ! /\.(jpe?g|png|gif|webp|avif)$/i.test( file ) ) return '';
+		let url;
 		try {
-			if ( new URL( u ).origin !== window.location.origin ) return '';
+			url = new URL( u );
 		} catch ( e ) {
 			return '';
 		}
-		const href = esc( safeHref( u ) );
+		if ( url.origin !== window.location.origin || url.username || url.password || url.hash ) return '';
+		const params = [ ...url.searchParams.keys() ];
+		if ( params.length || url.search ) {
+			const gf = /\/index\.php$/.test( url.pathname ) && ! /\/wp-admin\//i.test( url.pathname ) && params.includes( 'gf-download' ) &&
+				params.every( ( k ) => GF_DOWNLOAD_PARAMS.includes( k ) );
+			if ( ! gf ) return '';
+		} else {
+			let uploads;
+			try {
+				uploads = new URL( ( B.site && B.site.uploadsUrl ) || '' );
+			} catch ( e ) {
+				return '';
+			}
+			const base = uploads.pathname.replace( /\/?$/, '/' );
+			if ( uploads.origin !== url.origin || ! url.pathname.startsWith( base ) || /\.php/i.test( url.pathname ) || /%2f|%5c|\.\./i.test( url.pathname ) ) return '';
+		}
+		const safe = safeHref( u );
+		if ( ! safe ) return '';
+		const href = esc( safe );
 		return `<a class="minn-ep-thumb" href="${ href }" target="_blank" rel="noopener" title="${ esc( file ) }"><img src="${ href }" alt="${ esc( file ) }" loading="lazy" decoding="async"><span>${ esc( file ) }</span></a>`;
 	}
 

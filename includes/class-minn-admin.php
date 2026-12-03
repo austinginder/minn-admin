@@ -2345,6 +2345,9 @@ class Minn_Admin {
 				'icon'       => get_site_icon_url( 64 ),
 				'url'        => home_url( '/' ),
 				'adminUrl'   => admin_url(),
+				// Where uploads live: an entry shows a thumbnail only for a
+				// file under here, never for another address on the site.
+				'uploadsUrl' => (string) wp_upload_dir( null, false )['baseurl'],
 				// Multisite + super admin only: honest link-outs to the
 				// network screens Minn does not cover (site/user deletion,
 				// network plugins). Absent otherwise — entries gate on it.
