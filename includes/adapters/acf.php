@@ -1545,7 +1545,10 @@ function minn_admin_acf_flatten_subs( $sub_fields, $depth = 0 ) {
 		// questions) edits as its own row cards, two levels down at most.
 		// Its rows merge against the stored ones like any repeater's.
 		if ( 'repeater' === ( $sub['type'] ?? '' ) ) {
-			$inner = $depth < 2 && ! empty( $sub['name'] ) && ! empty( $sub['key'] )
+			// Its count is not checked inside a row, so one ACF holds to a minimum,
+			// a maximum or required stays locked.
+			$bounded = ! empty( $sub['min'] ) || ! empty( $sub['max'] ) || ! empty( $sub['required'] );
+			$inner   = ! $bounded && $depth < 2 && ! empty( $sub['name'] ) && ! empty( $sub['key'] )
 				? minn_admin_acf_flatten_subs( $sub['sub_fields'] ?? array(), $depth + 1 )
 				: array( 'subs' => array() );
 			if ( ! $inner['subs'] ) {

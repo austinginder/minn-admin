@@ -9,8 +9,12 @@
  *  - L2 Body-less types: a type under its own REST namespace that shares a
  *       base with posts or pages put that base on the body-less list, so
  *       every post or page opened locked.
+ *  - L3 ACF: a repeater inside a row edited as rows even when it sets a
+ *       minimum, a maximum or required, though a row's own repeaters are
+ *       never counted, so it could be saved short or empty. (b72d2b6f)
  *
- * Each section fails on 0d5d180f and passes after the fix, with a control.
+ * Each section fails on the commit before its fix and passes after, with a
+ * control.
  * Everything is registered in memory for the run; nothing is written.
  *
  * Run: wp eval-file <ABSOLUTE path>/tests/post-audit-v050.test.php --user=admin --path=<site>
@@ -61,6 +65,39 @@ try {
 } finally {
 	unregister_post_type( 'minn_pa_ns' );
 	unregister_post_type( 'minn_pa_form' );
+}
+
+/* ===== L3: a bounded repeater inside a row stays locked ===== */
+if ( ! function_exists( 'minn_admin_acf_flatten_subs' ) ) {
+	echo "SKIP  L3 (the ACF adapter is not loaded)\n";
+} else {
+	$nested = static function ( $extra ) {
+		return array(
+			array_merge(
+				array(
+					'key'        => 'field_minn_pa_tiles',
+					'name'       => 'tiles',
+					'label'      => 'Tiles',
+					'type'       => 'repeater',
+					'sub_fields' => array(
+						array( 'key' => 'field_minn_pa_tile_title', 'name' => 'title', 'label' => 'Title', 'type' => 'text' ),
+					),
+				),
+				$extra
+			),
+		);
+	};
+	$rows_of = static function ( $out ) {
+		return array_values( array_filter( $out['subs'], static function ( $s ) {
+			return 'rows' === $s['type'];
+		} ) );
+	};
+	foreach ( array( 'min' => array( 'min' => 2 ), 'max' => array( 'max' => 3 ), 'required' => array( 'required' => 1 ) ) as $what => $extra ) {
+		$out = minn_admin_acf_flatten_subs( $nested( $extra ) );
+		$check( "L3 a nested repeater with {$what} stays locked", ! $rows_of( $out ) && 1 === $out['locked'], wp_json_encode( array( 'rows' => count( $rows_of( $out ) ), 'locked' => $out['locked'] ) ) );
+	}
+	$out = minn_admin_acf_flatten_subs( $nested( array( 'min' => '', 'max' => 0, 'required' => 0 ) ) );
+	$check( 'L3 control: an unbounded nested repeater still edits as rows', 1 === count( $rows_of( $out ) ) && 0 === $out['locked'], wp_json_encode( array( 'rows' => count( $rows_of( $out ) ), 'locked' => $out['locked'] ) ) );
 }
 
 $failed = count( array_filter( $results, static function ( $ok ) {
