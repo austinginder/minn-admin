@@ -389,7 +389,8 @@
 				{"name": "Public Post Preview", "url": "https://wordpress.org/plugins/public-post-preview/", "adapters": ["public-post-preview.php"]},
 				{"name": "PDF Invoices & Packing Slips", "url": "https://wordpress.org/plugins/woocommerce-pdf-invoices-packing-slips/", "adapters": ["wcpdf.php"]},
 				{"name": "White Label CMS", "url": "https://wordpress.org/plugins/white-label-cms/", "adapters": ["white-label-cms.php"]},
-				{"name": "Jetpack Tiled Gallery", "url": "https://wordpress.org/plugins/jetpack/", "adapters": ["jetpack-tiled-gallery.php"]}
+				{"name": "Jetpack Tiled Gallery", "url": "https://wordpress.org/plugins/jetpack/", "adapters": ["jetpack-tiled-gallery.php"]},
+				{"name": "Popup Maker", "url": "https://wordpress.org/plugins/popup-maker/", "adapters": ["popup-maker.php"]}
 			]
 		},
 		{

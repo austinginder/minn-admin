@@ -2594,6 +2594,22 @@ class Minn_Admin {
 			 */
 			'bodyless'    => self::bodyless_types(),
 			/**
+			 * Types an adapter lists under Content although they are not
+			 * viewable on the front end (Popup Maker's popups): rest bases.
+			 */
+			'listedTypes' => self::listed_types(),
+			/**
+			 * The site turned off the Posts screens (no blog): Content drops its
+			 * Posts tab and the New menu its Post row.
+			 */
+			/**
+			 * Theme support for featured images: true, false, or the post type
+			 * slugs it names. Without it the editor drops the Featured image box,
+			 * as wp-admin does (a set image still shows, so it can be removed).
+			 */
+			'themeThumbs' => self::theme_thumbs(),
+			'postsHidden' => ! ( get_post_type_object( 'post' ) && get_post_type_object( 'post' )->show_ui ),
+			/**
 			 * Settings > Writing "Default Post Format", which a new post starts
 			 * on (core does this in get_default_post_to_edit). Falls back to
 			 * 'standard' when the option is unset or names a format the theme
@@ -2660,6 +2676,35 @@ class Minn_Admin {
 	 *
 	 * @return string[]
 	 */
+	/**
+	 * Content types that are not viewable on the front end but are still
+	 * written by people (a popup is shown inside other pages), so they belong
+	 * under Content. Adapters add their type slugs through
+	 * `minn_admin_listed_types`; only types with an admin UI and REST are kept,
+	 * as slugs. The editor reads and writes them at wp/v2/{rest_base}: an
+	 * adapter listing a type registered under its own namespace vouches for a
+	 * wp/v2 alias (Popup Maker registers one for generic editors).
+	 */
+	public static function theme_thumbs() {
+		$support = get_theme_support( 'post-thumbnails' );
+		if ( true === $support || false === $support ) {
+			return $support;
+		}
+		return is_array( $support ) && isset( $support[0] ) && is_array( $support[0] ) ? array_values( $support[0] ) : true;
+	}
+
+	public static function listed_types() {
+		$out = array();
+		foreach ( (array) apply_filters( 'minn_admin_listed_types', array() ) as $slug ) {
+			$pt = get_post_type_object( (string) $slug );
+			if ( ! $pt || empty( $pt->show_ui ) || empty( $pt->show_in_rest ) ) {
+				continue;
+			}
+			$out[] = $pt->name;
+		}
+		return array_values( array_unique( $out ) );
+	}
+
 	public static function bodyless_types() {
 		$out = array();
 		foreach ( get_post_types( array( 'show_in_rest' => true ), 'objects' ) as $pt ) {

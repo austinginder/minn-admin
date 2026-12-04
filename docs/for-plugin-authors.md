@@ -995,6 +995,9 @@ hooks, each with its own section below or its own contract note:
 | `minn_admin_after_render_blocks` | action | Take off anything the before action armed for that render (same arguments) |
 | `minn_admin_overview_stats` | filter | `( array $cards )`: the Overview's stat cards. Each needs a stable `key` and a `label`; `value`, `delta`, `group` and `goto` (an app route, such as your surface's id) work as the built-in cards' do. Replace the `posts` card on a site that writes mostly in its own type. The cards reach every user who can open the Overview, Contributors included, so add a card only when `current_user_can()` allows the count it shows (the built-in cards follow their views' capabilities) (since 0.49.0) |
 | `minn_admin_new_first` | filter | `( array $rest_bases )`: content types that lead the New menu, ahead of Post (since 0.49.0) |
+| `minn_admin_listed_types` | filter | `( array $post_types )`: post type slugs that are not viewable on their own but are written by people (a popup shows inside other pages), to list in Content and open in the editor. Each needs `show_ui` and `show_in_rest`, and its `wp/v2` route must work: a type under its own REST namespace counts only when the plugin also answers under `wp/v2` (Popup Maker registers `wp/v2/popups`). Such a type gets no View on site link (since 0.50.0) |
+| `minn_admin_duplicate_skip_meta` | filter | `( array $keys, WP_Post $post )`: meta keys Duplicate leaves off the copy, such as counters that belong to the original (since 0.50.0) |
+| `minn_admin_post_duplicated` | action | `( int $new_id, WP_Post $original )`: after Duplicate has copied the post and its meta, to fix anything in the copy that names the original (since 0.50.0) |
 | `minn_admin_render_styles` | filter | Extra CSS URLs / inline CSS for island previews |
 | `minn_admin_rendered_html` | filter | Rewrite one island's rendered HTML (maps, fallbacks) |
 | `minn_admin_favicon` | filter | URL of the browser-tab icon for Minn's app on sites without a Site Icon (a theme's brand mark); without one Minn uses its own mark in the viewer's accent (since 0.43.0) |
@@ -1557,8 +1560,11 @@ the fields: `fields` maps a preview line to the field name that drives it, and
 bundled SEO panel is the reference.
 
 **`rows` (since 0.31.0)** is a repeating group — the ACF-repeater shape. The field declares
-`subfields` (the simple vocabulary above, minus pickers and nested rows) and optionally
-`subLocked`, an honest count of per-row fields the form can't render. The value is an ordered
+`subfields` (the simple vocabulary above, minus pickers) and optionally
+`subLocked`, an honest count of per-row fields the form can't render. A sub may be `wysiwyg`
+(the rich-text modal) or itself `rows`, with its own `subfields` and `subLocked`, two levels
+below the field at most (since 0.50.0): its value is the same `[{ __idx, values }]` list, its
+`__idx` counting positions in the list that row stored, so a nested list merges the same way. The value is an ordered
 `[{ "__idx": n, "values": { name: v } }]` list: `__idx` is the row's position in YOUR stored
 data at read time, and comes back on kept rows so your write path can merge edits onto the
 original row — that's what keeps sub-values the form never rendered (images, nested

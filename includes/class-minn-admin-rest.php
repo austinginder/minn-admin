@@ -13422,7 +13422,14 @@ Sent from <a href="' . esc_url( $url ) . '" style="color:#5a4ef0;text-decoration
 				wp_set_object_terms( $new_id, $terms, $tax );
 			}
 		}
-		$skip_meta = array( '_edit_lock', '_edit_last', '_wp_old_slug', '_wp_old_date' );
+		/**
+		 * Meta a copy starts without: a plugin's counters and logs belong to
+		 * the original (Popup Maker's open and conversion counts).
+		 *
+		 * @param string[] $skip_meta Meta keys not copied.
+		 * @param WP_Post  $post      The post being duplicated.
+		 */
+		$skip_meta = (array) apply_filters( 'minn_admin_duplicate_skip_meta', array( '_edit_lock', '_edit_last', '_wp_old_slug', '_wp_old_date' ), $post );
 		foreach ( get_post_meta( $post->ID ) as $key => $values ) {
 			if ( in_array( $key, $skip_meta, true ) ) {
 				continue;
@@ -13444,6 +13451,14 @@ Sent from <a href="' . esc_url( $url ) . '" style="color:#5a4ef0;text-decoration
 				add_post_meta( $new_id, $key, wp_slash( minn_admin_meta_copy_value( $value ) ) );
 			}
 		}
+		/**
+		 * After a copy is made: a plugin fixes what must not be shared with
+		 * the original (Popup Maker gives the copy its own cookie).
+		 *
+		 * @param int     $new_id The copy's ID.
+		 * @param WP_Post $post   The original.
+		 */
+		do_action( 'minn_admin_post_duplicated', $new_id, $post );
 		return rest_ensure_response(
 			array(
 				'id'    => $new_id,

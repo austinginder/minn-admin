@@ -1509,8 +1509,9 @@
 			return t ? t.name : filter;
 		}
 		const types = state.cache.types || [];
-		const bits = [ __( 'Posts' ) ];
-		if ( B.caps.editPages ) bits.push( __( 'pages' ) );
+		// A site without a blog turns the Posts screens off; so does Minn.
+		const bits = B.postsHidden ? [] : [ __( 'Posts' ) ];
+		if ( B.caps.editPages ) bits.push( B.postsHidden ? __( 'Pages' ) : __( 'pages' ) );
 		if ( types.length === 1 ) bits.push( types[ 0 ].name );
 		else if ( types.length > 1 ) {
 			/* translators: %d: number of custom post types in the Content list. */
@@ -4009,7 +4010,7 @@
 		const cptRows = creatableCpts().filter( ( t ) => ! newFirst.includes( t.restBase ) ).map( cptRow ).join( '' );
 		menu.innerHTML = `
 			${ firstRows }
-			${ noCreate.posts ? '' : `<button data-newtype="posts"><span class="minn-row-icon">${ icon( 'pilcrow' ) }</span> ${ esc( __( 'Post' ) ) }</button>` }
+			${ noCreate.posts || B.postsHidden ? '' : `<button data-newtype="posts"><span class="minn-row-icon">${ icon( 'pilcrow' ) }</span> ${ esc( __( 'Post' ) ) }</button>` }
 			${ B.caps.editPages && ! noCreate.pages ? `<button data-newtype="pages"><span class="minn-row-icon">${ icon( 'file' ) }</span> ${ esc( __( 'Page' ) ) }</button>` : '' }
 			${ noCreate.blocks ? '' : `<button data-newtype="blocks"><span class="minn-row-icon">${ icon( 'block' ) }</span> ${ esc( __( 'Pattern' ) ) }</button>` }
 			${ cptRows }
@@ -7096,7 +7097,9 @@
 		// edit-context listing is already filtered to types the current user
 		// can edit, so anything kept here is creatable-or-403s-honestly.
 		const kept = list
-			.filter( ( t ) => t.viewable && t.rest_base && ! HIDDEN_TYPES.includes( t.slug ) )
+			// Not viewable but written by people (a popup shows inside other
+			// pages): adapters list those through minn_admin_listed_types.
+			.filter( ( t ) => ( t.viewable || ( B.listedTypes || [] ).includes( t.slug ) ) && t.rest_base && ! HIDDEN_TYPES.includes( t.slug ) )
 			.map( ( t ) => ( {
 				slug: t.slug,
 				restBase: t.rest_base,
@@ -7104,11 +7107,28 @@
 				singular: decodeEntities( ( t.labels && t.labels.singular_name ) || t.name ),
 				supports: t.supports || {},
 				hierarchical: !! t.hierarchical,
+				viewable: !! t.viewable,
 			} ) );
 		const wpb = list.find( ( t ) => t.slug === 'wp_block' && t.rest_base );
 		if ( wpb ) kept.push( { slug: 'wp_block', restBase: wpb.rest_base, name: decodeEntities( wpb.name ) || __( 'Patterns' ), singular: decodeEntities( ( wpb.labels && wpb.labels.singular_name ) || '' ) || __( 'Pattern' ), supports: wpb.supports || {}, hierarchical: false } );
 		return kept;
 	}
+	// wp-admin shows the Featured image box only when the theme supports
+	// post thumbnails (for every type, or for the types it names).
+	const themeThumbs = ( restBase ) => {
+		const tt = B.themeThumbs;
+		if ( tt === true || tt === undefined ) return true;
+		if ( ! Array.isArray( tt ) ) return false;
+		const slug = restBase === 'posts' ? 'post' : restBase === 'pages' ? 'page'
+			: ( ( state.cache.types || [] ).find( ( x ) => x.restBase === restBase ) || {} ).slug;
+		return tt.includes( slug );
+	};
+	// A listed type that is never viewable on its own (a popup) has no
+	// page to view or preview.
+	const typeHasPage = ( restBase ) => {
+		const t = ( state.cache.types || [] ).find( ( x ) => x.restBase === restBase );
+		return ! t || t.viewable !== false;
+	};
 	let typesPromise = null;
 	function loadTypes() {
 		if ( ! typesPromise ) {
@@ -7307,7 +7327,7 @@
 		if ( ! c ) {
 			if ( softLoadPending( 'content' ) ) return; // a soft reload owns the view
 			// Cold paint: base type tabs (CPT tabs land when types resolve).
-			const coldTabs = [ [ 'all', __( 'All' ) ], [ 'posts', __( 'Posts' ) ],
+			const coldTabs = [ [ 'all', __( 'All' ) ], ...( B.postsHidden ? [] : [ [ 'posts', __( 'Posts' ) ] ] ),
 				...( B.caps.editPages ? [ [ 'pages', __( 'Pages' ) ] ] : [] ),
 				...( state.cache.types || [] ).map( ( t ) => [ t.restBase, t.name ] ) ];
 			view.innerHTML = `
@@ -7344,7 +7364,7 @@
 		}
 		// Type tabs narrow the query server-side now — items arrive pre-filtered.
 		const filtered = c.items;
-		const tabs = [ [ 'all', __( 'All' ) ], [ 'posts', __( 'Posts' ) ],
+		const tabs = [ [ 'all', __( 'All' ) ], ...( B.postsHidden ? [] : [ [ 'posts', __( 'Posts' ) ] ] ),
 			...( B.caps.editPages ? [ [ 'pages', __( 'Pages' ) ] ] : [] ),
 			...( state.cache.types || [] ).map( ( t ) => [ t.restBase, t.name ] ) ];
 		// Featured image replaces the type glyph when set (products do the same
@@ -7365,7 +7385,7 @@
 			return t ? t.name : p.type;
 		};
 		// Category/tag filters are post taxonomies — show them for the core posts context only.
-		const showTax = ! cpt && state.filter !== 'pages';
+		const showTax = ! cpt && state.filter !== 'pages' && ! B.postsHidden;
 		if ( showTax && ! state.cache.postTerms ) {
 			loadPostTerms().then( () => { if ( state.route === 'content' ) renderContent(); } ).catch( () => {} );
 		}
@@ -7598,7 +7618,7 @@
 			hideRowMenu();
 			// Patterns (wp_block) carry a link field but are not publicly
 			// queryable — a front-end view/preview would just 404.
-			const viewUrl = p.link && state.filter !== 'blocks' ? ( p.status === 'publish' ? p.link : p.link + ( p.link.includes( '?' ) ? '&' : '?' ) + 'preview=true' ) : '';
+			const viewUrl = p.link && state.filter !== 'blocks' && typeHasPage( p.type ) ? ( p.status === 'publish' ? p.link : p.link + ( p.link.includes( '?' ) ? '&' : '?' ) + 'preview=true' ) : '';
 			// A builder that is on and willing to open this post offers its own editor.
 			const builderEdit = p.builder && p.builder.active !== false && p.builder.edit_url ? safeHref( p.builder.edit_url ) : '';
 			rowMenu = document.createElement( 'div' );
@@ -37775,7 +37795,9 @@
 		if ( ! editorBasesPromise ) {
 			editorBasesPromise = api( 'wp/v2/types' )
 				.then( ( r ) => Object.values( r || {} )
-					.filter( ( t ) => t && t.rest_base && ( ! t.rest_namespace || 'wp/v2' === t.rest_namespace ) )
+					// A listed type under its own namespace comes with a wp/v2
+					// alias its adapter vouches for (Popup Maker's popups).
+					.filter( ( t ) => t && t.rest_base && ( ! t.rest_namespace || 'wp/v2' === t.rest_namespace || ( B.listedTypes || [] ).includes( t.slug ) ) )
 					.map( ( t ) => t.rest_base ) )
 				.catch( ( e ) => { editorBasesPromise = null; throw e; } );
 		}
@@ -37864,7 +37886,7 @@
 				tags: [],
 				revisions: null,
 				panels: null,
-				supportsThumb: 'featured_media' in p,
+				supportsThumb: 'featured_media' in p && ( !! p.featured_media || themeThumbs( type ) ),
 				featuredMedia: p.featured_media || 0,
 				featuredThumb: null,
 				// Page attributes — presence in the (allowlisted) response tells
@@ -38008,7 +38030,7 @@
 				password: '', visibility: 'public',
 				sticky: false, serverSticky: false, supportsSticky: newType === 'posts',
 				supportsDiscussion: sup ? !! sup.comments : ! isPattern,
-				supportsThumb: sup ? !! sup.thumbnail : ! isPattern, featuredMedia: 0, featuredThumb: null,
+				supportsThumb: ( sup ? !! sup.thumbnail : ! isPattern ) && themeThumbs( newType ), featuredMedia: 0, featuredThumb: null,
 				parent: 0, menuOrder: 0, template: '',
 				supportsParent: cpt ? cpt.hierarchical : newType === 'pages',
 				supportsOrder: sup ? !! sup[ 'page-attributes' ] : newType === 'pages', templates: null, parentPick: null,
@@ -41114,7 +41136,7 @@
 			</div>
 			<button class="minn-btn-primary" id="minn-publish-btn">${ publishLabel( ed ) }</button>
 			${ LIVE_STATUSES.includes( ed.status ) ? '' : `<button class="minn-btn-soft minn-save-draft" id="minn-save-draft-btn">${ esc( __( 'Save draft' ) ) }</button>` }
-			${ ed.id && ed.link && ed.type !== 'blocks' ? `<a class="minn-side-viewlink" href="${ esc( ed.status === 'publish' ? ed.link : ed.link + ( ed.link.includes( '?' ) ? '&' : '?' ) + 'preview=true' ) }" target="wp-preview-${ ed.id }">${ ed.status === 'publish' ? __( 'View on site ↗' ) : __( 'Preview draft ↗' ) }</a>` : '' }
+			${ ed.id && ed.link && ed.type !== 'blocks' && typeHasPage( ed.type ) ? `<a class="minn-side-viewlink" href="${ esc( ed.status === 'publish' ? ed.link : ed.link + ( ed.link.includes( '?' ) ? '&' : '?' ) + 'preview=true' ) }" target="wp-preview-${ ed.id }">${ ed.status === 'publish' ? __( 'View on site ↗' ) : __( 'Preview draft ↗' ) }</a>` : '' }
 			${ editorPppHtml( ed ) }
 		</div>
 		${ ed.supportsThumb ? `
