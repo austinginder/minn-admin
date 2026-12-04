@@ -37381,7 +37381,7 @@
 		if ( ! ed.panelsLoaded ) {
 			inner.innerHTML = `<div class="minn-loading">${ esc( __( 'Loading fields…' ) ) }</div>`;
 		} else if ( ! panels.length ) {
-			inner.innerHTML = `<div class="minn-editor-fields-empty">${ esc( __( 'This content type has no body, and no fields to fill in here. The title and the settings on the right save as usual.' ) ) }</div>`;
+			inner.innerHTML = `<div class="minn-editor-fields-empty">${ esc( __( 'This content type has no body, and no fields to fill in here. The title and the post settings save as usual.' ) ) }</div>`;
 		} else {
 			inner.innerHTML = panels.map( ( p ) => `
 				<div class="minn-editor-fields-panel">
