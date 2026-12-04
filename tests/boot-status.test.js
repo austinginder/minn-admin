@@ -56,7 +56,8 @@ const { BASE, launch, login, reporter } = require( './helpers' );
 	const agree = await page.evaluate( async () => {
 		const j = ( p ) => fetch( window.MINN.restUrl + p, { headers: { 'X-WP-Nonce': window.MINN.nonce }, credentials: 'same-origin' } ).then( ( r ) => r.json() );
 		const upd = await j( 'minn-admin/v1/plugin-updates' );
-		const pending = Object.keys( ( upd && upd.updates ) || {} ).length + Object.keys( ( upd && upd.themes ) || {} ).length;
+		// The dot also lights for translation updates (app.js counts all three).
+		const pending = Object.keys( ( upd && upd.updates ) || {} ).length + Object.keys( ( upd && upd.themes ) || {} ).length + ( ( upd && upd.translations ) || 0 );
 		const dot = document.querySelector( '#minn-plugin-dot' );
 		const ordersBadge = document.querySelector( '#minn-orders-count' );
 		return {

@@ -10,8 +10,20 @@ const { BASE, launch, login, reporter } = require( './helpers' );
 	const t = reporter( 'widget-drag' );
 	await login( page );
 
+	// The view can draw twice as its data lands; a drag started on a grip
+	// the second draw replaces never begins. Wait until the first grip is
+	// the same node on two polls in a row.
+	const settled = () => page.waitForFunction( () => {
+		const g = document.querySelector( '.minn-widget-area[data-sidebar] .minn-menu-grip' );
+		if ( ! g ) return false;
+		if ( window.__minnWidgetGrip === g ) return true;
+		window.__minnWidgetGrip = g;
+		return false;
+	}, null, { polling: 500, timeout: 15000 } );
+
 	await page.goto( `${ BASE }/minn-admin/widgets`, { waitUntil: 'domcontentloaded' } );
 	await page.waitForSelector( '.minn-widget-area[data-sidebar] .minn-widget-row[data-widget]', { timeout: 15000 } );
+	await settled();
 
 	// Prefer a multi-widget sidebar (dev fixtures: minn-dev-sidebar / footer).
 	const sidebarId = await page.evaluate( () => {
@@ -53,6 +65,7 @@ const { BASE, launch, login, reporter } = require( './helpers' );
 	/* ===== Persists across a reload ===== */
 	await page.reload( { waitUntil: 'domcontentloaded' } );
 	await page.waitForSelector( `${ sel } .minn-widget-row[data-widget]`, { timeout: 15000 } );
+	await settled();
 	const reloaded = await order();
 	t.check( 'new order persists', reloaded[ reloaded.length - 1 ] === before[ 0 ], JSON.stringify( reloaded ) );
 
