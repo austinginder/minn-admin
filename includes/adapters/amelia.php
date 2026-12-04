@@ -34,12 +34,13 @@ function minn_admin_amelia_active() {
  * links are signed with and its cron key, which no screen of its own shows;
  * and each employee's Google and Outlook calendar OAuth tokens in a column
  * (one row per employee calendar, so they are hidden by name, not searched
- * for). Declared whether or not Amelia is active (its rows outlive it).
+ * for). AmeliaStay Pro's licence key sits beside its last licence check.
+ * Declared whether or not Amelia is active (its rows outlive it).
  */
 minn_admin_secrets(
 	'ameliabooking',
 	array(
-		'options'       => array( 'amelia_settings' ),
+		'options'       => array( 'amelia_settings', 'ameliastay_pro_license_key', 'ameliastay_pro_license_check' ),
 		'column_tokens' => array(
 			'amelia_providers_to_google_calendar'  => array( 'token' ),
 			'amelia_providers_to_outlook_calendar' => array( 'token' ),

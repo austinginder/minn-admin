@@ -39,7 +39,7 @@ function minn_admin_bookly_secret_options( $vendor = true ) {
 		'bookly_gc_client_id', 'bookly_gc_client_secret', 'bookly_oc_app_id', 'bookly_oc_app_secret',
 		'bookly_zoom_oauth_client_id', 'bookly_zoom_oauth_client_secret',
 		'bookly_smtp_host', 'bookly_smtp_port', 'bookly_smtp_user', 'bookly_smtp_password',
-		'bookly_cloud_token', 'bookly_cloud_zapier_api_key', 'bookly_cloud_cron_api_key',
+		'bookly_cloud_token', 'bookly_cloud_zapier_api_key', 'bookly_cloud_cron_api_key', 'bookly_mailchimp_api_key',
 		'bookly_*_purchase_code',
 	);
 	$tool = '\\Bookly\\Backend\\Modules\\Diagnostics\\Tools\\Tool';
