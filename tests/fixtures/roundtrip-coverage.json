@@ -144,6 +144,10 @@
             "kind": "delete",
             "why": "A delete: it sends no loaded values back."
         },
+        "DELETE /minn-admin/v1/post-smtp/emails/(?P<id>\\d+)": {
+            "kind": "delete",
+            "why": "A delete: it sends no loaded values back."
+        },
         "DELETE /minn-admin/v1/post-types/(?P<slug>[a-z0-9_-]+)": {
             "kind": "delete",
             "why": "A delete: it sends no loaded values back."
@@ -759,6 +763,10 @@
             "why": "A one-shot action: it carries no loaded values back."
         },
         "POST /minn-admin/v1/plugins/upload": {
+            "kind": "action",
+            "why": "A one-shot action: it carries no loaded values back."
+        },
+        "POST /minn-admin/v1/post-smtp/emails/(?P<id>\\d+)/resend": {
             "kind": "action",
             "why": "A one-shot action: it carries no loaded values back."
         },
