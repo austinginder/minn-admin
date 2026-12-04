@@ -43,7 +43,9 @@ function minn_admin_pum_stat_keys() {
 add_filter(
 	'minn_admin_listed_types',
 	function ( $types ) {
-		if ( minn_admin_pum_active() ) {
+		// The editor reads popups at wp/v2/popups, an alias Popup Maker
+		// registers from 1.24.0; on older versions a popup would answer 404.
+		if ( minn_admin_pum_active() && method_exists( 'PopupMaker\Controllers\PostTypes', 'register_standard_rest_routes' ) ) {
 			$types[] = 'popup';
 		}
 		return $types;
@@ -85,7 +87,8 @@ add_action(
 				$settings['triggers'][ $i ]['settings']['cookie_name'] = $new;
 			}
 		}
-		update_post_meta( $new_id, 'popup_settings', $settings );
+		// update_post_meta unslashes: slashed, the settings keep their backslashes.
+		update_post_meta( $new_id, 'popup_settings', wp_slash( $settings ) );
 	},
 	10,
 	2
@@ -131,7 +134,8 @@ function minn_admin_pum_list( array $names ) {
 function minn_admin_pum_condition( array $c ) {
 	$target = (string) ( $c['target'] ?? '' );
 	$not    = ! empty( $c['not_operand'] );
-	$ids    = array_filter( array_map( 'intval', (array) ( $c['settings']['selected'] ?? array() ) ) );
+	// A list, or (the _ID targets) a comma-separated string of ids.
+	$ids    = wp_parse_id_list( $c['settings']['selected'] ?? array() );
 	$fixed  = array(
 		'is_front_page' => __( 'the home page', 'minn-admin' ),
 		'is_home'       => __( 'the blog page', 'minn-admin' ),
@@ -141,10 +145,28 @@ function minn_admin_pum_condition( array $c ) {
 	if ( isset( $fixed[ $target ] ) ) {
 		$text = $fixed[ $target ];
 	} elseif ( preg_match( '/^(.+)_(selected|ID)$/', $target, $m ) && $ids ) {
-		$text = minn_admin_pum_list( array_map( fn( $id ) => html_entity_decode( get_the_title( $id ), ENT_QUOTES ), array_slice( $ids, 0, 6 ) ) );
-		if ( count( $ids ) > 6 ) {
+		// A name only for an item of the condition's own kind that the reader
+		// may see: an id in a condition is not a licence to show any post's
+		// title. A term target names terms of its own taxonomy.
+		$names = array();
+		foreach ( $ids as $id ) {
+			if ( post_type_exists( $m[1] ) ) {
+				if ( get_post_type( $id ) === $m[1] && current_user_can( 'read_post', $id ) ) {
+					$names[] = html_entity_decode( get_the_title( $id ), ENT_QUOTES );
+				}
+			} elseif ( taxonomy_exists( $m[1] ) ) {
+				$term = get_term( $id, $m[1] );
+				if ( $term instanceof WP_Term ) {
+					$names[] = html_entity_decode( $term->name, ENT_QUOTES );
+				}
+			}
+		}
+		$shown = array_slice( array_values( array_filter( $names, 'strlen' ) ), 0, 6 );
+		$more  = count( $ids ) - count( $shown );
+		$text  = $shown ? minn_admin_pum_list( $shown ) : ucfirst( str_replace( '_', ' ', $target ) );
+		if ( $shown && $more > 0 ) {
 			/* translators: %d: how many more items. */
-			$text .= ' ' . sprintf( __( '(and %d more)', 'minn-admin' ), count( $ids ) - 6 );
+			$text .= ' ' . sprintf( __( '(and %d more)', 'minn-admin' ), $more );
 		}
 	} elseif ( preg_match( '/^(.+)_all$/', $target, $m ) && post_type_exists( $m[1] ) ) {
 		/* translators: %s: plural content type name, e.g. "Shows". */
@@ -165,19 +187,23 @@ function minn_admin_pum_condition( array $c ) {
 function minn_admin_pum_status( $id ) {
 	$settings = get_post_meta( $id, 'popup_settings', true );
 	$settings = is_array( $settings ) ? $settings : array();
-	$on       = (bool) get_post_meta( $id, 'enabled', true );
-	$live     = 'publish' === get_post_status( $id );
+	// As Popup Maker reads it (PUM_Model_Popup::is_enabled): a popup that
+	// never stored the flag, or stored something other than 0 or 1, is on.
+	$raw  = get_post_meta( $id, 'enabled', true );
+	$on   = '' === $raw || ! in_array( (int) $raw, array( 0, 1 ), true ) || 1 === (int) $raw;
+	$live = 'publish' === get_post_status( $id );
 
-	// Where.
+	// Where. Every group must match, and a group matches on any one of its
+	// conditions (Popup Maker's check_conditions).
 	$groups = array();
 	foreach ( (array) ( $settings['conditions'] ?? array() ) as $group ) {
 		$parts = array_map( 'minn_admin_pum_condition', array_filter( (array) $group, 'is_array' ) );
 		if ( $parts ) {
-			$groups[] = implode( __( ' and on ', 'minn-admin' ), $parts );
+			$groups[] = implode( __( ', or on ', 'minn-admin' ), $parts );
 		}
 	}
 	/* translators: %s: places, e.g. "the home page or Annie". */
-	$where = $groups ? sprintf( __( 'On %s', 'minn-admin' ), implode( __( ', or on ', 'minn-admin' ), $groups ) ) : __( 'On every page', 'minn-admin' );
+	$where = $groups ? sprintf( __( 'On %s', 'minn-admin' ), implode( __( ' and on ', 'minn-admin' ), $groups ) ) : __( 'On every page', 'minn-admin' );
 
 	// When.
 	$when = array();
@@ -250,8 +276,9 @@ function minn_admin_pum_status( $id ) {
 		);
 	}
 
+	// Popup Maker offers the switch once a popup is published.
 	$route   = 'minn-admin/v1/popup-maker/' . (int) $id . '/enabled';
-	$actions = array(
+	$actions = ! $live ? array() : array(
 		$on
 			? array( 'label' => __( 'Switch off', 'minn-admin' ), 'route' => $route, 'body' => array( 'enabled' => false ) )
 			: array( 'label' => __( 'Switch on', 'minn-admin' ), 'route' => $route, 'body' => array( 'enabled' => true ) ),
@@ -266,54 +293,50 @@ function minn_admin_pum_status( $id ) {
 	);
 }
 
-add_action(
-	'rest_api_init',
-	function () {
-		if ( ! minn_admin_pum_active() ) {
-			return;
-		}
-		$can = function ( WP_REST_Request $r ) {
-			$id = (int) $r['id'];
+// The panel's status: anyone who may edit posts asks; a popup id answers only
+// to someone who may edit that popup, any other id with nothing.
+minn_admin_endpoint(
+	'/popup-maker/(?P<id>\d+)',
+	array(
+		'methods' => 'GET',
+		'active'  => 'minn_admin_pum_active',
+		'gate'    => function ( WP_REST_Request $r ) {
+			$id = (int) Minn_Admin::path_param( $r );
+			return current_user_can( 'edit_posts' ) && ( 'popup' !== get_post_type( $id ) || current_user_can( 'edit_post', $id ) );
+		},
+		'run'     => function ( WP_REST_Request $r, $ctx ) {
+			return 'popup' === get_post_type( $ctx['id'] ) ? minn_admin_pum_status( $ctx['id'] ) : new stdClass();
+		},
+	)
+);
+
+minn_admin_endpoint(
+	'/popup-maker/(?P<id>\d+)/enabled',
+	array(
+		'methods' => 'POST',
+		'active'  => 'minn_admin_pum_active',
+		'args'    => array(
+			'enabled' => array(
+				'type'     => 'boolean',
+				'required' => true,
+			),
+		),
+		'gate'    => function ( WP_REST_Request $r ) {
+			$id = (int) Minn_Admin::path_param( $r );
 			return 'popup' === get_post_type( $id ) && current_user_can( 'edit_post', $id );
-		};
-		register_rest_route(
-			'minn-admin/v1',
-			'/popup-maker/(?P<id>\d+)',
-			array(
-				'methods'             => 'GET',
-				// Every editor asks; anything but a popup answers with nothing.
-				'permission_callback' => function ( WP_REST_Request $r ) {
-					$id = (int) $r['id'];
-					return 'popup' !== get_post_type( $id ) || current_user_can( 'edit_post', $id );
-				},
-				'callback'            => function ( WP_REST_Request $r ) {
-					$id = (int) $r['id'];
-					return rest_ensure_response( 'popup' === get_post_type( $id ) ? minn_admin_pum_status( $id ) : new stdClass() );
-				},
-			)
-		);
-		register_rest_route(
-			'minn-admin/v1',
-			'/popup-maker/(?P<id>\d+)/enabled',
-			array(
-				'methods'             => 'POST',
-				'permission_callback' => $can,
-				'callback'            => function ( WP_REST_Request $r ) {
-					$id = (int) $r['id'];
-					$on = rest_sanitize_boolean( $r['enabled'] );
-					update_post_meta( $id, 'enabled', $on ? 1 : 0 );
-					// Popup Maker keeps its own caches of which popups load.
-					if ( function_exists( 'pum_reset_assets' ) ) {
-						pum_reset_assets();
-					}
-					return rest_ensure_response(
-						array(
-							'message' => $on ? __( 'Popup switched on', 'minn-admin' ) : __( 'Popup switched off', 'minn-admin' ),
-							'status'  => minn_admin_pum_status( $id ),
-						)
-					);
-				},
-			)
-		);
-	}
+		},
+		'run'     => function ( WP_REST_Request $r, $ctx ) {
+			$id = (int) $ctx['id'];
+			$on = rest_sanitize_boolean( $r->get_param( 'enabled' ) );
+			update_post_meta( $id, 'enabled', $on ? 1 : 0 );
+			// Popup Maker keeps its own caches of which popups load.
+			if ( function_exists( 'pum_reset_assets' ) ) {
+				pum_reset_assets();
+			}
+			return array(
+				'message' => $on ? __( 'Popup switched on', 'minn-admin' ) : __( 'Popup switched off', 'minn-admin' ),
+				'status'  => minn_admin_pum_status( $id ),
+			);
+		},
+	)
 );

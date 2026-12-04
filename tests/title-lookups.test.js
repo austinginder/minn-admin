@@ -43,6 +43,7 @@ const ALLOWED = {
 	'includes/adapters/otter.php': [ 1, 'the post being edited' ],
 	'includes/adapters/page-builders.php': [ 4, "the post being opened in its builder, after the builder's own edit check" ],
 	'includes/adapters/plausible-analytics.php': [ 1, "a page Plausible counted visits to, for its report's viewers" ],
+	'includes/adapters/popup-maker.php': [ 1, "a popup condition's targets, of the condition's own post type and after read_post, for whoever may edit the popup" ],
 	'includes/adapters/seo.php': [ 5, 'the post whose SEO panel or list row is open, read or edited by the caller' ],
 	'includes/adapters/sureforms.php': [ 1, "a form's own title, for whoever reads its entries" ],
 	'includes/adapters/the-events-calendar.php': [ 1, 'an event from a query the caller may read' ],
