@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-04T10:56:51+00:00\n"
-"Project-Id-Version: Minn Admin 0.49.0\n"
+"POT-Creation-Date: 2026-12-04T11:40:25+00:00\n"
+"Project-Id-Version: Minn Admin 0.50.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/minn-admin\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -161,8 +161,8 @@ msgid "User role"
 msgstr ""
 
 #: includes/adapters/acf-field-groups.php:91
-#: includes/adapters/bricks.php:891
-#: includes/adapters/bricks.php:1469
+#: includes/adapters/bricks.php:896
+#: includes/adapters/bricks.php:1474
 #: includes/adapters/elementor-templates.php:357
 #: includes/adapters/jet-theme-core.php:152
 #: assets/js/app.js:5464
@@ -351,7 +351,7 @@ msgstr ""
 #: includes/adapters/acf-field-groups.php:320
 #: includes/adapters/bookings-kit.php:322
 #: includes/adapters/breakwater.php:311
-#: includes/adapters/bricks.php:886
+#: includes/adapters/bricks.php:891
 #: includes/adapters/broken-link-checker.php:249
 #: includes/adapters/elementor-templates.php:352
 #: includes/adapters/jet-cct.php:279
@@ -409,8 +409,8 @@ msgstr ""
 
 #: includes/adapters/acf-field-groups.php:334
 #: includes/adapters/acpt.php:1411
-#: includes/adapters/bricks.php:901
-#: includes/adapters/bricks.php:917
+#: includes/adapters/bricks.php:906
+#: includes/adapters/bricks.php:922
 #: includes/adapters/core-blocks.php:108
 #: includes/adapters/elementor-templates.php:368
 #: includes/adapters/elementor-templates.php:378
@@ -432,7 +432,7 @@ msgstr ""
 
 #: includes/adapters/acf-field-groups.php:339
 #: includes/adapters/acpt.php:1416
-#: includes/adapters/bricks.php:906
+#: includes/adapters/bricks.php:911
 #: assets/js/app.js:21086
 #: assets/js/app.js:52329
 #: assets/js/app.js:52349
@@ -490,7 +490,7 @@ msgstr ""
 
 #: includes/adapters/acf-field-groups.php:361
 #: includes/adapters/acpt.php:1428
-#: includes/adapters/bricks.php:823
+#: includes/adapters/bricks.php:828
 #: includes/adapters/elementor-templates.php:317
 #: includes/adapters/woocommerce-memberships.php:1574
 #: assets/js/app.js:7635
@@ -503,8 +503,8 @@ msgid "Duplicate"
 msgstr ""
 
 #: includes/adapters/acf-field-groups.php:366
-#: includes/adapters/bricks.php:837
-#: includes/adapters/bricks.php:932
+#: includes/adapters/bricks.php:842
+#: includes/adapters/bricks.php:937
 #: includes/adapters/elementor-templates.php:327
 #: includes/adapters/elementor-templates.php:385
 #: includes/adapters/jet-smart-filters.php:189
@@ -571,9 +571,9 @@ msgid "Name"
 msgstr ""
 
 #: includes/adapters/acf-field-groups.php:391
-#: includes/adapters/bricks.php:892
-#: includes/adapters/bricks.php:902
-#: includes/adapters/bricks.php:921
+#: includes/adapters/bricks.php:897
+#: includes/adapters/bricks.php:907
+#: includes/adapters/bricks.php:926
 #: includes/adapters/elementor-templates.php:358
 #: includes/adapters/elementor-templates.php:369
 #: includes/adapters/fluent-snippets.php:154
@@ -660,7 +660,7 @@ msgstr ""
 #: includes/adapters/acf-field-groups.php:405
 #: includes/adapters/all-in-one-security.php:212
 #: includes/adapters/gift-cards-kit.php:145
-#: includes/adapters/popup-maker.php:259
+#: includes/adapters/popup-maker.php:263
 #: includes/adapters/woocommerce-gift-cards.php:362
 #: includes/adapters/woocommerce-gift-cards.php:391
 #: includes/adapters/wp-migrate.php:308
@@ -949,7 +949,7 @@ msgstr[1] ""
 #: includes/adapters/gravity-smtp.php:1206
 #: includes/adapters/jet-smart-filters.php:81
 #: includes/adapters/novamira.php:219
-#: includes/adapters/popup-maker.php:246
+#: includes/adapters/popup-maker.php:250
 #: includes/adapters/simple-301-redirects.php:116
 #: includes/adapters/wp-freighter.php:641
 #: includes/adapters/wpvivid.php:326
@@ -964,7 +964,7 @@ msgstr ""
 #: includes/adapters/elementor-mcp.php:149
 #: includes/adapters/gravity-smtp.php:1206
 #: includes/adapters/novamira.php:219
-#: includes/adapters/popup-maker.php:252
+#: includes/adapters/popup-maker.php:256
 #: includes/adapters/simple-301-redirects.php:116
 #: includes/adapters/wp-freighter.php:641
 #: includes/adapters/wpvivid.php:326
@@ -1146,8 +1146,8 @@ msgid "ACPT returned no verification response."
 msgstr ""
 
 #: includes/adapters/acpt.php:1138
-#: includes/adapters/bricks.php:1484
-#: includes/adapters/bricks.php:1545
+#: includes/adapters/bricks.php:1489
+#: includes/adapters/bricks.php:1550
 #: includes/adapters/novamira.php:584
 #: includes/adapters/option-pages.php:240
 #: includes/adapters/option-pages.php:258
@@ -1191,7 +1191,7 @@ msgid "Edit in ACPT"
 msgstr ""
 
 #: includes/adapters/acpt.php:1435
-#: includes/adapters/bricks.php:1794
+#: includes/adapters/bricks.php:1799
 #: includes/adapters/cfdb7.php:584
 #: includes/adapters/code-snippets.php:216
 #: includes/adapters/gravity-forms.php:510
@@ -1426,7 +1426,7 @@ msgstr ""
 #: includes/adapters/all-in-one-security.php:188
 #: includes/adapters/bookings-kit.php:284
 #: includes/adapters/bookings-kit.php:316
-#: includes/adapters/bricks.php:1827
+#: includes/adapters/bricks.php:1832
 #: includes/adapters/forms-kit.php:80
 #: includes/adapters/gravity-forms.php:419
 #: includes/adapters/gravity-smtp.php:421
@@ -1689,7 +1689,7 @@ msgid "Level"
 msgstr ""
 
 #: includes/adapters/all-in-one-security.php:190
-#: includes/adapters/bricks.php:1914
+#: includes/adapters/bricks.php:1919
 #: includes/adapters/elementor-forms.php:227
 #: includes/adapters/gravity-forms.php:753
 #: includes/adapters/novamira.php:671
@@ -2014,7 +2014,7 @@ msgstr ""
 
 #: includes/adapters/aryo-activity-log.php:278
 #: includes/adapters/aryo-activity-log.php:304
-#: includes/adapters/bricks.php:1907
+#: includes/adapters/bricks.php:1912
 #: assets/js/app.js:55440
 msgid "Browser"
 msgstr ""
@@ -2800,7 +2800,7 @@ msgid "Score"
 msgstr ""
 
 #: includes/adapters/breakwater.php:91
-#: includes/adapters/bricks.php:1905
+#: includes/adapters/bricks.php:1910
 #: includes/adapters/elementor-forms.php:216
 #: includes/adapters/fluent-forms-emails.php:276
 #: includes/adapters/gravity-forms-confirmations.php:74
@@ -2848,7 +2848,7 @@ msgid "Why"
 msgstr ""
 
 #: includes/adapters/breakwater.php:126
-#: includes/adapters/bricks.php:1857
+#: includes/adapters/bricks.php:1862
 #: includes/adapters/elementor-forms-entry-edit.php:177
 #: includes/adapters/elementor-forms.php:308
 msgid "Submission not found."
@@ -2890,7 +2890,7 @@ msgstr ""
 
 #: includes/adapters/breakwater.php:214
 #: includes/adapters/breakwater.php:269
-#: includes/adapters/bricks.php:1468
+#: includes/adapters/bricks.php:1473
 msgid "Mode"
 msgstr ""
 
@@ -2965,7 +2965,7 @@ msgid "Hand the selected submissions back to their forms?"
 msgstr ""
 
 #: includes/adapters/breakwater.php:326
-#: includes/adapters/bricks.php:872
+#: includes/adapters/bricks.php:877
 #: includes/adapters/fluent-smtp.php:293
 #: includes/adapters/gravity-smtp.php:442
 #: includes/adapters/perfmatters.php:32
@@ -3046,7 +3046,7 @@ msgstr ""
 msgid "Terms"
 msgstr ""
 
-#: includes/adapters/bricks.php:342
+#: includes/adapters/bricks.php:347
 #: includes/adapters/scrutoscope.php:933
 #: includes/adapters/wp-crontrol.php:251
 #: includes/adapters/wp-crontrol.php:405
@@ -3055,17 +3055,17 @@ msgid "Hook"
 msgstr ""
 
 #. translators: %s: a display-condition summary, e.g. "Front page".
-#: includes/adapters/bricks.php:352
+#: includes/adapters/bricks.php:357
 #, php-format
 msgid "Exclude: %s"
 msgstr ""
 
-#: includes/adapters/bricks.php:436
-#: includes/adapters/bricks.php:619
+#: includes/adapters/bricks.php:441
+#: includes/adapters/bricks.php:624
 msgid "That file is not a Bricks template export."
 msgstr ""
 
-#: includes/adapters/bricks.php:445
+#: includes/adapters/bricks.php:450
 #: includes/adapters/broken-link-checker.php:99
 #: includes/adapters/elementor-templates.php:255
 #: includes/adapters/jet-smart-filters.php:64
@@ -3078,33 +3078,33 @@ msgstr ""
 msgid "(no title)"
 msgstr ""
 
-#: includes/adapters/bricks.php:613
+#: includes/adapters/bricks.php:618
 msgid "That file is not JSON, or is not a Bricks template export."
 msgstr ""
 
 #. translators: %s: number of templates in the file.
-#: includes/adapters/bricks.php:629
+#: includes/adapters/bricks.php:634
 #, php-format
 msgid "That file holds %s templates. Import 50 or fewer at a time."
 msgstr ""
 
-#: includes/adapters/bricks.php:647
+#: includes/adapters/bricks.php:652
 msgid "That file did not contain a template."
 msgstr ""
 
 #. translators: %d: number of templates imported.
-#: includes/adapters/bricks.php:652
+#: includes/adapters/bricks.php:657
 #, php-format
 msgid "Imported %d template."
 msgid_plural "Imported %d templates."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/adapters/bricks.php:693
+#: includes/adapters/bricks.php:698
 msgid "Edit header"
 msgstr ""
 
-#: includes/adapters/bricks.php:694
+#: includes/adapters/bricks.php:699
 #: assets/js/app.js:2958
 #: assets/js/app.js:2960
 #: assets/js/app.js:45319
@@ -3112,13 +3112,13 @@ msgstr ""
 msgid "Edit content"
 msgstr ""
 
-#: includes/adapters/bricks.php:695
+#: includes/adapters/bricks.php:700
 msgid "Edit footer"
 msgstr ""
 
 #. translators: %s: a Bricks template title.
-#: includes/adapters/bricks.php:732
-#: includes/adapters/bricks.php:780
+#: includes/adapters/bricks.php:737
+#: includes/adapters/bricks.php:785
 #, php-format
 msgid "This page uses the %s template"
 msgstr ""
@@ -3129,7 +3129,7 @@ msgstr ""
 #. translators: %s: the document's name, e.g. "Invoice".
 #. translators: %s: the variation label, for example "Large / Blue".
 #. translators: %s: the term type (e.g. "category").
-#: includes/adapters/bricks.php:776
+#: includes/adapters/bricks.php:781
 #: includes/class-minn-admin-bar.php:462
 #: includes/class-minn-admin-cpt.php:69
 #: includes/class-minn-admin-cpt.php:136
@@ -3140,7 +3140,7 @@ msgstr ""
 msgid "Edit %s"
 msgstr ""
 
-#: includes/adapters/bricks.php:806
+#: includes/adapters/bricks.php:811
 #: includes/adapters/cf7-flamingo.php:578
 #: includes/adapters/elementor-forms.php:445
 #: includes/adapters/everest-forms.php:590
@@ -3160,23 +3160,23 @@ msgstr ""
 msgid "Trash"
 msgstr ""
 
-#: includes/adapters/bricks.php:816
+#: includes/adapters/bricks.php:821
 msgid "Edit in Bricks"
 msgstr ""
 
-#: includes/adapters/bricks.php:830
+#: includes/adapters/bricks.php:835
 #: includes/adapters/elementor-templates.php:322
 msgid "Export template"
 msgstr ""
 
-#: includes/adapters/bricks.php:840
+#: includes/adapters/bricks.php:845
 #: includes/adapters/elementor-templates.php:330
 #: includes/adapters/jet-theme-core.php:182
 msgid "Move this template to the trash? Anywhere it is assigned stops using it."
 msgstr ""
 
-#: includes/adapters/bricks.php:845
-#: includes/adapters/bricks.php:940
+#: includes/adapters/bricks.php:850
+#: includes/adapters/bricks.php:945
 #: includes/adapters/cf7-flamingo.php:567
 #: includes/adapters/cf7-flamingo.php:579
 #: includes/adapters/elementor-forms.php:437
@@ -3203,8 +3203,8 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: includes/adapters/bricks.php:851
-#: includes/adapters/bricks.php:946
+#: includes/adapters/bricks.php:856
+#: includes/adapters/bricks.php:951
 #: includes/adapters/cf7-flamingo.php:569
 #: includes/adapters/cf7-flamingo.php:570
 #: includes/adapters/cf7-flamingo.php:580
@@ -3236,13 +3236,13 @@ msgstr ""
 msgid "Delete permanently"
 msgstr ""
 
-#: includes/adapters/bricks.php:854
+#: includes/adapters/bricks.php:859
 msgid "Delete this template permanently? There is no undo."
 msgstr ""
 
-#: includes/adapters/bricks.php:860
-#: includes/adapters/bricks.php:873
-#: includes/adapters/bricks.php:1423
+#: includes/adapters/bricks.php:865
+#: includes/adapters/bricks.php:878
+#: includes/adapters/bricks.php:1428
 #: includes/adapters/elementor-templates.php:335
 #: includes/adapters/elementor-templates.php:434
 #: includes/adapters/jet-theme-core.php:129
@@ -3254,24 +3254,24 @@ msgstr ""
 msgid "Templates"
 msgstr ""
 
-#: includes/adapters/bricks.php:874
+#: includes/adapters/bricks.php:879
 msgid "Builder"
 msgstr ""
 
-#: includes/adapters/bricks.php:875
+#: includes/adapters/bricks.php:880
 #: includes/class-minn-admin-bar.php:211
 #: includes/class-minn-admin.php:1993
 #: includes/class-minn-admin.php:2022
 msgid "Maintenance"
 msgstr ""
 
-#: includes/adapters/bricks.php:893
+#: includes/adapters/bricks.php:898
 #: includes/adapters/elementor-templates.php:359
 #: includes/adapters/jet-theme-core.php:155
 msgid "Conditions"
 msgstr ""
 
-#: includes/adapters/bricks.php:894
+#: includes/adapters/bricks.php:899
 #: includes/adapters/code-snippets.php:394
 #: includes/adapters/elementor-templates.php:361
 #: includes/adapters/jet-cct.php:269
@@ -3283,17 +3283,17 @@ msgstr ""
 msgid "Modified"
 msgstr ""
 
-#: includes/adapters/bricks.php:897
+#: includes/adapters/bricks.php:902
 #: includes/adapters/elementor-templates.php:364
 #: includes/adapters/jet-theme-core.php:159
 msgid "Add template"
 msgstr ""
 
-#: includes/adapters/bricks.php:909
+#: includes/adapters/bricks.php:914
 msgid "JSON exported from Bricks or from Minn. A zip of several files stays on Bricks' own importer."
 msgstr ""
 
-#: includes/adapters/bricks.php:925
+#: includes/adapters/bricks.php:930
 #: includes/adapters/code-snippets.php:94
 #: includes/adapters/code-snippets.php:393
 #: includes/adapters/fluent-snippets.php:157
@@ -3305,67 +3305,67 @@ msgstr ""
 msgid "Tags"
 msgstr ""
 
-#: includes/adapters/bricks.php:935
+#: includes/adapters/bricks.php:940
 #: includes/adapters/elementor-templates.php:388
 #: includes/adapters/jet-theme-core.php:191
 msgid "Move the selected templates to the trash?"
 msgstr ""
 
-#: includes/adapters/bricks.php:949
+#: includes/adapters/bricks.php:954
 msgid "Delete the selected templates permanently?"
 msgstr ""
 
-#: includes/adapters/bricks.php:1027
+#: includes/adapters/bricks.php:1032
 #: includes/adapters/elementor-templates.php:536
 #: includes/adapters/elementor-templates.php:592
 #: includes/adapters/jet-theme-core.php:298
 msgid "A template needs a title."
 msgstr ""
 
-#: includes/adapters/bricks.php:1030
+#: includes/adapters/bricks.php:1035
 #: includes/adapters/elementor-templates.php:539
 #: includes/adapters/jet-theme-core.php:250
 msgid "Pick a template type."
 msgstr ""
 
-#: includes/adapters/bricks.php:1068
-#: includes/adapters/bricks.php:1156
-#: includes/adapters/bricks.php:1196
-#: includes/adapters/bricks.php:1220
-#: includes/adapters/bricks.php:1248
+#: includes/adapters/bricks.php:1073
+#: includes/adapters/bricks.php:1161
+#: includes/adapters/bricks.php:1201
+#: includes/adapters/bricks.php:1225
+#: includes/adapters/bricks.php:1253
 #: includes/adapters/elementor-templates.php:281
 #: includes/adapters/elementor-templates.php:285
 msgid "Template not found."
 msgstr ""
 
-#: includes/adapters/bricks.php:1083
+#: includes/adapters/bricks.php:1088
 msgid "Unknown template type."
 msgstr ""
 
-#: includes/adapters/bricks.php:1160
+#: includes/adapters/bricks.php:1165
 msgid "The template could not be deleted."
 msgstr ""
 
-#: includes/adapters/bricks.php:1165
+#: includes/adapters/bricks.php:1170
 #: includes/adapters/elementor-templates.php:619
 msgid "The template could not be trashed."
 msgstr ""
 
-#: includes/adapters/bricks.php:1199
+#: includes/adapters/bricks.php:1204
 msgid "That template is not in the trash."
 msgstr ""
 
-#: includes/adapters/bricks.php:1202
+#: includes/adapters/bricks.php:1207
 msgid "The template could not be restored."
 msgstr ""
 
-#: includes/adapters/bricks.php:1224
+#: includes/adapters/bricks.php:1229
 msgid "Bricks could not export this template."
 msgstr ""
 
 #. translators: %s: the source template's title.
 #. translators: %s: the duplicated field's label.
-#: includes/adapters/bricks.php:1251
+#: includes/adapters/bricks.php:1256
 #: includes/adapters/elementor-templates.php:704
 #: assets/js/app.js:57875
 #: assets/js/app.js:58520
@@ -3373,102 +3373,102 @@ msgstr ""
 msgid "%s (copy)"
 msgstr ""
 
-#: includes/adapters/bricks.php:1268
+#: includes/adapters/bricks.php:1273
 msgid "Bricks declined to duplicate this template. Duplication may be turned off in its settings."
 msgstr ""
 
-#: includes/adapters/bricks.php:1355
+#: includes/adapters/bricks.php:1360
 msgid "Bricks CSS files"
 msgstr ""
 
-#: includes/adapters/bricks.php:1403
+#: includes/adapters/bricks.php:1408
 #: includes/adapters/code-snippets.php:395
 msgid "Editing"
 msgstr ""
 
-#: includes/adapters/bricks.php:1405
+#: includes/adapters/bricks.php:1410
 msgid "Post types"
 msgstr ""
 
-#: includes/adapters/bricks.php:1405
+#: includes/adapters/bricks.php:1410
 msgid "Which post types can be edited with Bricks."
 msgstr ""
 
-#: includes/adapters/bricks.php:1410
+#: includes/adapters/bricks.php:1415
 msgid "Features"
 msgstr ""
 
-#: includes/adapters/bricks.php:1412
+#: includes/adapters/bricks.php:1417
 msgid "Save form submissions"
 msgstr ""
 
-#: includes/adapters/bricks.php:1412
+#: includes/adapters/bricks.php:1417
 msgid "Store Bricks form submissions in the database. Turning this on adds a Forms surface to Minn."
 msgstr ""
 
-#: includes/adapters/bricks.php:1413
+#: includes/adapters/bricks.php:1418
 msgid "Disable Bricks SEO controls"
 msgstr ""
 
-#: includes/adapters/bricks.php:1413
+#: includes/adapters/bricks.php:1418
 msgid "Right when a dedicated SEO plugin owns titles and metas."
 msgstr ""
 
-#: includes/adapters/bricks.php:1414
+#: includes/adapters/bricks.php:1419
 msgid "Disable Bricks Open Graph tags"
 msgstr ""
 
-#: includes/adapters/bricks.php:1425
+#: includes/adapters/bricks.php:1430
 msgid "Disable default templates"
 msgstr ""
 
-#: includes/adapters/bricks.php:1425
+#: includes/adapters/bricks.php:1430
 msgid "Without conditions, published header and footer templates apply everywhere. Turn on to require explicit conditions."
 msgstr ""
 
-#: includes/adapters/bricks.php:1426
+#: includes/adapters/bricks.php:1431
 msgid "Public templates"
 msgstr ""
 
-#: includes/adapters/bricks.php:1426
+#: includes/adapters/bricks.php:1431
 msgid "Whether template pages are viewable by anyone, or only logged-in users."
 msgstr ""
 
-#: includes/adapters/bricks.php:1427
+#: includes/adapters/bricks.php:1432
 msgid "Remote template access"
 msgstr ""
 
-#: includes/adapters/bricks.php:1427
+#: includes/adapters/bricks.php:1432
 msgid "Allow other sites to browse and insert this site's templates. Anyone who knows the address can ask, so set a password or list the allowed sites in Bricks first."
 msgstr ""
 
-#: includes/adapters/bricks.php:1436
+#: includes/adapters/bricks.php:1441
 msgid "Autosave"
 msgstr ""
 
-#: includes/adapters/bricks.php:1438
+#: includes/adapters/bricks.php:1443
 msgid "Disable autosave"
 msgstr ""
 
-#: includes/adapters/bricks.php:1439
+#: includes/adapters/bricks.php:1444
 msgid "Autosave interval (seconds)"
 msgstr ""
 
-#: includes/adapters/bricks.php:1439
+#: includes/adapters/bricks.php:1444
 msgid "Default 60, minimum 15."
 msgstr ""
 
-#: includes/adapters/bricks.php:1443
+#: includes/adapters/bricks.php:1448
 #: assets/js/app.js:55895
 #: assets/js/app.js:56460
 msgid "Appearance"
 msgstr ""
 
-#: includes/adapters/bricks.php:1445
+#: includes/adapters/bricks.php:1450
 msgid "Builder mode"
 msgstr ""
 
-#: includes/adapters/bricks.php:1445
+#: includes/adapters/bricks.php:1450
 #: assets/js/app.js:5599
 #: assets/js/app.js:5973
 #: assets/js/app.js:6148
@@ -3476,7 +3476,7 @@ msgstr ""
 msgid "Dark"
 msgstr ""
 
-#: includes/adapters/bricks.php:1445
+#: includes/adapters/bricks.php:1450
 #: assets/js/app.js:5599
 #: assets/js/app.js:5972
 #: assets/js/app.js:6147
@@ -3484,31 +3484,31 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
-#: includes/adapters/bricks.php:1445
+#: includes/adapters/bricks.php:1450
 #: assets/js/app.js:5958
 #: assets/js/app.js:6775
 msgid "Custom"
 msgstr ""
 
-#: includes/adapters/bricks.php:1445
+#: includes/adapters/bricks.php:1450
 msgid "Custom mode's CSS is edited on the Bricks settings screen."
 msgstr ""
 
-#: includes/adapters/bricks.php:1452
-#: includes/adapters/gravity-forms-confirmations.php:96
+#: includes/adapters/bricks.php:1457
+#: includes/adapters/gravity-forms-confirmations.php:99
 #: assets/js/app.js:23619
 #: assets/js/app.js:30801
 #: assets/js/app.js:59674
 msgid "Default"
 msgstr ""
 
-#: includes/adapters/bricks.php:1466
+#: includes/adapters/bricks.php:1471
 #: assets/js/app.js:27009
 #: assets/js/app.js:32682
 msgid "Maintenance mode"
 msgstr ""
 
-#: includes/adapters/bricks.php:1468
+#: includes/adapters/bricks.php:1473
 #: includes/adapters/pw-gift-cards.php:230
 #: includes/adapters/woocommerce-gift-cards.php:281
 #: includes/adapters/yith-gift-cards.php:296
@@ -3518,70 +3518,70 @@ msgstr ""
 msgid "Disabled"
 msgstr ""
 
-#: includes/adapters/bricks.php:1468
+#: includes/adapters/bricks.php:1473
 #: includes/class-minn-admin-bar.php:211
 msgid "Coming soon"
 msgstr ""
 
-#: includes/adapters/bricks.php:1468
+#: includes/adapters/bricks.php:1473
 msgid "Maintenance (503)"
 msgstr ""
 
-#: includes/adapters/bricks.php:1469
+#: includes/adapters/bricks.php:1474
 msgid "A Single-type Bricks template to show; Default is Bricks' built-in holding page."
 msgstr ""
 
-#: includes/adapters/bricks.php:1470
+#: includes/adapters/bricks.php:1475
 msgid "Render header"
 msgstr ""
 
-#: includes/adapters/bricks.php:1471
+#: includes/adapters/bricks.php:1476
 msgid "Render footer"
 msgstr ""
 
-#: includes/adapters/bricks.php:1582
+#: includes/adapters/bricks.php:1587
 msgid "Set a remote templates password, or list the sites allowed to ask, in Bricks first. Without one of those this opens every template on this site to anyone."
 msgstr ""
 
-#: includes/adapters/bricks.php:1605
+#: includes/adapters/bricks.php:1610
 #: includes/kernel/class-minn-admin-kernel-panels.php:936
 msgid "That is not one of the offered choices."
 msgstr ""
 
 #. translators: %d: the smallest allowed value.
-#: includes/adapters/bricks.php:1621
+#: includes/adapters/bricks.php:1626
 #, php-format
 msgid "The smallest allowed value is %d."
 msgstr ""
 
-#: includes/adapters/bricks.php:1633
+#: includes/adapters/bricks.php:1638
 msgid "Pick a Single-type Bricks template."
 msgstr ""
 
-#: includes/adapters/bricks.php:1767
+#: includes/adapters/bricks.php:1772
 #: includes/adapters/elementor-forms.php:117
 msgid "(empty submission)"
 msgstr ""
 
-#: includes/adapters/bricks.php:1780
+#: includes/adapters/bricks.php:1785
 msgid "Open in Bricks ↗"
 msgstr ""
 
-#: includes/adapters/bricks.php:1787
+#: includes/adapters/bricks.php:1792
 #: includes/adapters/cfdb7.php:577
 msgid "Delete entry"
 msgstr ""
 
-#: includes/adapters/bricks.php:1790
+#: includes/adapters/bricks.php:1795
 msgid "Delete this submission permanently? Bricks keeps no trash for them."
 msgstr ""
 
-#: includes/adapters/bricks.php:1797
+#: includes/adapters/bricks.php:1802
 msgid "Delete the selected submissions permanently? Bricks keeps no trash for them."
 msgstr ""
 
-#: includes/adapters/bricks.php:1802
-#: includes/adapters/bricks.php:1981
+#: includes/adapters/bricks.php:1807
+#: includes/adapters/bricks.php:1986
 #: includes/adapters/forms-kit.php:104
 #: includes/adapters/forms-kit.php:144
 #: includes/adapters/forms-kit.php:297
@@ -3597,28 +3597,28 @@ msgstr ""
 msgid "Forms"
 msgstr ""
 
-#: includes/adapters/bricks.php:1811
-#: includes/adapters/bricks.php:1980
+#: includes/adapters/bricks.php:1816
+#: includes/adapters/bricks.php:1985
 #: includes/adapters/elementor-forms.php:286
 #: includes/adapters/ninja-forms.php:389
 #: includes/adapters/ninja-forms.php:400
 msgid "Submissions"
 msgstr ""
 
-#: includes/adapters/bricks.php:1822
+#: includes/adapters/bricks.php:1827
 msgid "All submissions"
 msgstr ""
 
-#: includes/adapters/bricks.php:1825
-#: includes/adapters/bricks.php:1920
+#: includes/adapters/bricks.php:1830
+#: includes/adapters/bricks.php:1925
 #: includes/adapters/forms-kit.php:275
 #: includes/adapters/gravity-forms.php:805
 #: assets/js/app.js:22356
 msgid "Submission"
 msgstr ""
 
-#: includes/adapters/bricks.php:1826
-#: includes/adapters/bricks.php:1903
+#: includes/adapters/bricks.php:1831
+#: includes/adapters/bricks.php:1908
 #: includes/adapters/cf7-flamingo.php:591
 #: includes/adapters/forms-kit.php:90
 #: includes/adapters/forms-kit.php:146
@@ -3636,7 +3636,7 @@ msgstr ""
 msgid "Form"
 msgstr ""
 
-#: includes/adapters/bricks.php:1900
+#: includes/adapters/bricks.php:1905
 #: includes/adapters/core-blocks.php:107
 #: includes/adapters/fluent-smtp.php:437
 #: includes/adapters/gravity-forms.php:102
@@ -3660,7 +3660,7 @@ msgstr ""
 msgid "Date"
 msgstr ""
 
-#: includes/adapters/bricks.php:1907
+#: includes/adapters/bricks.php:1912
 #: includes/class-minn-admin-surfaces.php:519
 #: assets/js/app.js:1491
 #: assets/js/app.js:4652
@@ -3674,33 +3674,33 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: includes/adapters/bricks.php:1907
+#: includes/adapters/bricks.php:1912
 #: includes/adapters/wpforms.php:300
 msgid "IP address"
 msgstr ""
 
-#: includes/adapters/bricks.php:1907
+#: includes/adapters/bricks.php:1912
 #: includes/adapters/rank-math-redirections.php:211
 #: assets/js/app.js:10166
 msgid "Referrer"
 msgstr ""
 
-#: includes/adapters/bricks.php:1919
+#: includes/adapters/bricks.php:1924
 #: includes/adapters/fluent-smtp.php:443
 #: includes/adapters/suremails.php:102
 msgid "Response"
 msgstr ""
 
-#: includes/adapters/bricks.php:1935
-#: includes/adapters/bricks.php:1938
+#: includes/adapters/bricks.php:1940
+#: includes/adapters/bricks.php:1943
 msgid "The submission could not be deleted."
 msgstr ""
 
-#: includes/adapters/bricks.php:1985
+#: includes/adapters/bricks.php:1990
 msgid "Last submission"
 msgstr ""
 
-#: includes/adapters/bricks.php:1993
+#: includes/adapters/bricks.php:1998
 msgid "Open Bricks form submissions ↗"
 msgstr ""
 
@@ -4249,8 +4249,8 @@ msgstr ""
 #: includes/adapters/gravity-forms-builder.php:992
 #: includes/adapters/gravity-forms-builder.php:1206
 #: includes/adapters/gravity-forms-builder.php:1217
-#: includes/adapters/gravity-forms-confirmations.php:355
-#: includes/adapters/gravity-forms-confirmations.php:385
+#: includes/adapters/gravity-forms-confirmations.php:358
+#: includes/adapters/gravity-forms-confirmations.php:388
 #: includes/adapters/gravity-forms-notifications.php:796
 #: includes/adapters/gravity-forms.php:1106
 #: includes/adapters/gravity-forms.php:1190
@@ -4792,7 +4792,7 @@ msgid "Language"
 msgstr ""
 
 #: includes/adapters/custom-css-js.php:675
-#: includes/adapters/popup-maker.php:262
+#: includes/adapters/popup-maker.php:266
 msgid "Where"
 msgstr ""
 
@@ -6775,76 +6775,76 @@ msgstr ""
 msgid "Redirect"
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:96
+#: includes/adapters/gravity-forms-confirmations.php:99
 #: assets/js/app.js:58140
 msgid "Conditional"
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:96
+#: includes/adapters/gravity-forms-confirmations.php:99
 msgid "Always"
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:184
+#: includes/adapters/gravity-forms-confirmations.php:187
 msgid "Give the confirmation a name."
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:188
+#: includes/adapters/gravity-forms-confirmations.php:191
 msgid "Another confirmation on this form already uses that name."
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:210
+#: includes/adapters/gravity-forms-confirmations.php:213
 #: includes/adapters/wpforms-emails.php:225
 msgid "Choose the page visitors go to."
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:213
+#: includes/adapters/gravity-forms-confirmations.php:216
 msgid "Enter a full address (https://…) or a merge tag."
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:381
+#: includes/adapters/gravity-forms-confirmations.php:384
 #: includes/adapters/gravity-forms-notifications.php:790
 msgid "This version of Gravity Forms can’t be edited from here. Use Gravity Forms."
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:390
+#: includes/adapters/gravity-forms-confirmations.php:393
 msgid "Confirmation not found."
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:406
+#: includes/adapters/gravity-forms-confirmations.php:409
 #: includes/adapters/gravity-forms.php:427
 msgid "New confirmation"
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:408
+#: includes/adapters/gravity-forms-confirmations.php:411
 msgid "Thanks for contacting us! We will get in touch with you shortly."
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:472
+#: includes/adapters/gravity-forms-confirmations.php:475
 msgid "Choose a form for the confirmation."
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:474
+#: includes/adapters/gravity-forms-confirmations.php:477
 msgid "Set up the confirmation, then save it."
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:489
+#: includes/adapters/gravity-forms-confirmations.php:492
 msgid "The default confirmation is always on."
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:507
+#: includes/adapters/gravity-forms-confirmations.php:510
 msgid "Save the confirmation before duplicating it."
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:524
+#: includes/adapters/gravity-forms-confirmations.php:527
 #: assets/js/app.js:59992
 msgid "Confirmation duplicated"
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:538
+#: includes/adapters/gravity-forms-confirmations.php:541
 msgid "The default confirmation can’t be deleted; it shows whenever no other confirmation applies."
 msgstr ""
 
-#: includes/adapters/gravity-forms-confirmations.php:542
+#: includes/adapters/gravity-forms-confirmations.php:545
 #: assets/js/app.js:60013
 msgid "Confirmation deleted"
 msgstr ""
@@ -10766,138 +10766,138 @@ msgid "the page-not-found page"
 msgstr ""
 
 #. translators: %d: how many more items.
-#: includes/adapters/popup-maker.php:169
+#: includes/adapters/popup-maker.php:173
 #, php-format
 msgid "(and %d more)"
 msgstr ""
 
 #. translators: %s: plural content type name, e.g. "Shows".
-#: includes/adapters/popup-maker.php:173
+#: includes/adapters/popup-maker.php:177
 #, php-format
 msgid "every one of the %s"
 msgstr ""
 
 #. translators: %s: a place, e.g. "the home page".
-#: includes/adapters/popup-maker.php:178
+#: includes/adapters/popup-maker.php:182
 #, php-format
 msgid "anywhere but %s"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:202
+#: includes/adapters/popup-maker.php:206
 msgid ", or on "
 msgstr ""
 
 #. translators: %s: places, e.g. "the home page or Annie".
-#: includes/adapters/popup-maker.php:206
+#: includes/adapters/popup-maker.php:210
 #, php-format
 msgid "On %s"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:206
+#: includes/adapters/popup-maker.php:210
 msgid " and on "
 msgstr ""
 
-#: includes/adapters/popup-maker.php:206
+#: includes/adapters/popup-maker.php:210
 msgid "On every page"
 msgstr ""
 
 #. translators: %s: seconds, e.g. 0.5.
-#: includes/adapters/popup-maker.php:215
+#: includes/adapters/popup-maker.php:219
 #, php-format
 msgid "by itself, %s seconds after the page opens"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:215
+#: includes/adapters/popup-maker.php:219
 msgid "by itself, as the page opens"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:217
+#: includes/adapters/popup-maker.php:221
 msgid "when someone clicks one of its links"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:219
+#: includes/adapters/popup-maker.php:223
 msgid "when someone moves to leave the page"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:221
+#: includes/adapters/popup-maker.php:225
 msgid "when someone scrolls down the page"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:226
+#: includes/adapters/popup-maker.php:230
 msgid "Never by itself (nothing opens it)"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:229
+#: includes/adapters/popup-maker.php:233
 msgid "On every visit, even after it is closed"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:233
+#: includes/adapters/popup-maker.php:237
 msgid "Once closed, not again until the browser is reopened"
 msgstr ""
 
 #. translators: %s: a length of time, e.g. "1 month".
-#: includes/adapters/popup-maker.php:236
+#: includes/adapters/popup-maker.php:240
 #, php-format
 msgid "Once closed, not again for %s"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:249
+#: includes/adapters/popup-maker.php:253
 msgid "On, shows once published"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:258
+#: includes/adapters/popup-maker.php:262
 msgid "Showing"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:259
+#: includes/adapters/popup-maker.php:263
 msgid "Not yet: publish it to show it"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:259
+#: includes/adapters/popup-maker.php:263
 msgid "No, it is switched off"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:263
+#: includes/adapters/popup-maker.php:267
 msgid "Opens"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:264
+#: includes/adapters/popup-maker.php:268
 msgid "Comes back"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:268
+#: includes/adapters/popup-maker.php:272
 msgid "Seen"
 msgstr ""
 
 #. translators: 1: number of opens, 2: number of clicks, 3: percent.
-#: includes/adapters/popup-maker.php:270
+#: includes/adapters/popup-maker.php:274
 #, php-format
 msgid "Opened %1$s times, %2$s clicks (%3$s%%)"
 msgstr ""
 
 #. translators: %s: time ago, e.g. "2 hours".
-#: includes/adapters/popup-maker.php:273
+#: includes/adapters/popup-maker.php:277
 #, php-format
 msgid "Last opened %s ago"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:283
+#: includes/adapters/popup-maker.php:287
 msgid "Switch off"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:284
+#: includes/adapters/popup-maker.php:288
 msgid "Switch on"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:290
+#: includes/adapters/popup-maker.php:294
 msgid "Where and when a popup opens, and its look, are set in Popup Maker. To start a new popup with the same settings, duplicate this one from the Content list."
 msgstr ""
 
-#: includes/adapters/popup-maker.php:337
+#: includes/adapters/popup-maker.php:341
 msgid "Popup switched on"
 msgstr ""
 
-#: includes/adapters/popup-maker.php:337
+#: includes/adapters/popup-maker.php:341
 msgid "Popup switched off"
 msgstr ""
 
@@ -11471,7 +11471,7 @@ msgid "Rules"
 msgstr ""
 
 #: includes/adapters/rewrite-rules-inspector.php:226
-#: includes/class-minn-admin-db.php:2450
+#: includes/class-minn-admin-db.php:2452
 msgid "Missing"
 msgstr ""
 
@@ -13120,7 +13120,7 @@ msgstr ""
 msgid "User Switching nonce URL for the current viewer, when allowed."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:142
+#: includes/adapters/wcpdf.php:149
 #: includes/class-minn-admin-rest.php:9005
 #: includes/class-minn-admin-rest.php:9242
 #: includes/class-minn-admin-rest.php:9284
@@ -13129,23 +13129,23 @@ msgstr ""
 msgid "Order not found."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:237
+#: includes/adapters/wcpdf.php:244
 msgid "This document's number and date can be changed only by someone who manages the plugin's settings, with document data editing turned on in its Advanced settings."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:242
+#: includes/adapters/wcpdf.php:249
 msgid "The number must be a whole number above zero."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:260
+#: includes/adapters/wcpdf.php:267
 msgid "The date must be a real date and time."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:269
+#: includes/adapters/wcpdf.php:276
 msgid "Notes must be text."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:275
+#: includes/adapters/wcpdf.php:282
 #: includes/adapters/woocommerce-memberships.php:2261
 #: includes/adapters/woocommerce-settings.php:1751
 #: includes/adapters/woocommerce-settings.php:1836
@@ -13154,52 +13154,52 @@ msgstr ""
 msgid "Nothing to save."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:311
+#: includes/adapters/wcpdf.php:318
 msgid "This document is not available on this order."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:314
+#: includes/adapters/wcpdf.php:321
 msgid "This document has not been created yet."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:365
+#: includes/adapters/wcpdf.php:372
 msgid "This document already exists."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:370
+#: includes/adapters/wcpdf.php:377
 msgid "The plugin did not create the document. Nothing was reported as done."
 msgstr ""
 
 #. translators: %s: the document's name, e.g. "Invoice".
-#: includes/adapters/wcpdf.php:378
+#: includes/adapters/wcpdf.php:385
 #, php-format
 msgid "%s created."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:416
+#: includes/adapters/wcpdf.php:423
 msgid "The document does not read back as you sent it. Reload the order to see what the plugin kept."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:421
+#: includes/adapters/wcpdf.php:428
 msgid "Document saved."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:444
+#: includes/adapters/wcpdf.php:451
 msgid "The plugin did not regenerate the document. Nothing was reported as done."
 msgstr ""
 
 #. translators: %s: the document's name, e.g. "Invoice".
-#: includes/adapters/wcpdf.php:450
+#: includes/adapters/wcpdf.php:457
 #, php-format
 msgid "%s regenerated."
 msgstr ""
 
-#: includes/adapters/wcpdf.php:472
+#: includes/adapters/wcpdf.php:479
 msgid "The plugin did not delete the document. Nothing was reported as done."
 msgstr ""
 
 #. translators: %s: the document's name, e.g. "Invoice".
-#: includes/adapters/wcpdf.php:480
+#: includes/adapters/wcpdf.php:487
 #, php-format
 msgid "%s deleted."
 msgstr ""
@@ -16066,282 +16066,282 @@ msgstr ""
 msgid "JetEngine could not remove the definition."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:1927
-#: includes/class-minn-admin-db.php:1956
-#: includes/class-minn-admin-db.php:2118
+#: includes/class-minn-admin-db.php:1929
+#: includes/class-minn-admin-db.php:1958
+#: includes/class-minn-admin-db.php:2120
 msgid "Unknown table."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:1931
-#: includes/class-minn-admin-db.php:1960
+#: includes/class-minn-admin-db.php:1933
+#: includes/class-minn-admin-db.php:1962
 msgid "Could not read the table structure."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:1999
+#: includes/class-minn-admin-db.php:2001
 msgid "That column holds passwords or tokens, so it cannot be searched."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2022
+#: includes/class-minn-admin-db.php:2024
 msgid "This site holds too many credentials for Minn to check a value search against, so values cannot be searched here."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2124
+#: includes/class-minn-admin-db.php:2126
 msgid "This table has no usable primary key."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2134
+#: includes/class-minn-admin-db.php:2136
 msgid "Row not found."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2201
+#: includes/class-minn-admin-db.php:2203
 msgid "Not checked"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2202
+#: includes/class-minn-admin-db.php:2204
 msgid "This table is too large to count cheaply, so Minn does not scan it. Run the command below to check it yourself."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2276
+#: includes/class-minn-admin-db.php:2278
 msgid "Database hygiene"
 msgstr ""
 
 #. translators: %s: number of database checks needing attention.
-#: includes/class-minn-admin-db.php:2282
+#: includes/class-minn-admin-db.php:2284
 #, php-format
 msgid "%s storage check needs attention"
 msgid_plural "%s storage checks need attention"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-minn-admin-db.php:2290
+#: includes/class-minn-admin-db.php:2292
 msgid "Orphaned rows, indexes and engines all look healthy"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2357
+#: includes/class-minn-admin-db.php:2359
 msgid "Tables without a primary key"
 msgstr ""
 
 #. translators: %s: comma-separated list of database table names.
-#: includes/class-minn-admin-db.php:2364
+#: includes/class-minn-admin-db.php:2366
 #, php-format
 msgid "These tables have no primary key, which breaks row-level replication and confuses backup and migration tools: %s"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2367
+#: includes/class-minn-admin-db.php:2369
 msgid "Every table has a primary key."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2381
+#: includes/class-minn-admin-db.php:2383
 msgid "Storage engine"
 msgstr ""
 
 #. translators: %s: comma-separated list of tables and their storage engines.
-#: includes/class-minn-admin-db.php:2388
+#: includes/class-minn-admin-db.php:2390
 #, php-format
 msgid "These tables do not use InnoDB, so they miss row-level locking and crash recovery: %s"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2391
+#: includes/class-minn-admin-db.php:2393
 msgid "Every table uses InnoDB."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2393
+#: includes/class-minn-admin-db.php:2395
 msgid "Convert a table"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2395
+#: includes/class-minn-admin-db.php:2397
 msgid "Back up first. Converting locks the table while it runs."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2414
+#: includes/class-minn-admin-db.php:2416
 msgid "Reclaimable space"
 msgstr ""
 
 #. translators: 1: table name, 2: reclaimable size (e.g. "82.0 MB").
-#: includes/class-minn-admin-db.php:2421
+#: includes/class-minn-admin-db.php:2423
 #, php-format
 msgid "%1$s alone is holding %2$s of free space inside its own file. Optimising rewrites the table and returns it to the disk."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2425
+#: includes/class-minn-admin-db.php:2427
 msgid "No table is holding a significant amount of reclaimable space."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2427
+#: includes/class-minn-admin-db.php:2429
 msgid "Optimise tables"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2429
+#: includes/class-minn-admin-db.php:2431
 msgid "Back up first. Optimising locks each table while it runs."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2447
+#: includes/class-minn-admin-db.php:2449
 msgid "Post meta lookup index"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2450
+#: includes/class-minn-admin-db.php:2452
 msgid "Present"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2452
+#: includes/class-minn-admin-db.php:2454
 msgid "A combined post_id and meta_key index is present, so meta lookups stay fast."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2453
+#: includes/class-minn-admin-db.php:2455
 msgid "Lookups by post and meta key fall back to two separate indexes. On sites with heavy meta use (WooCommerce, event and booking plugins) a combined index is a large, low-risk speed win."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2455
+#: includes/class-minn-admin-db.php:2457
 msgid "Add the index"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2457
+#: includes/class-minn-admin-db.php:2459
 msgid "Back up first. Adding an index locks the table briefly."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2501
+#: includes/class-minn-admin-db.php:2503
 msgid "Auto-increment headroom"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2503
+#: includes/class-minn-admin-db.php:2505
 msgid "Healthy"
 msgstr ""
 
 #. translators: %s: comma-separated list of database table names.
-#: includes/class-minn-admin-db.php:2509
+#: includes/class-minn-admin-db.php:2511
 #, php-format
 msgid "These tables are within 20 percent of the largest id their column type can store. Once the ceiling is reached, new rows stop being written: %s"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2512
+#: includes/class-minn-admin-db.php:2514
 msgid "No table is close to exhausting its id column."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2520
+#: includes/class-minn-admin-db.php:2522
 msgid "Orphaned post meta"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2523
+#: includes/class-minn-admin-db.php:2525
 msgid "These meta rows belong to posts that no longer exist. They are dead weight in every query that touches post meta."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2524
-msgid "Every meta row belongs to a post that still exists."
-msgstr ""
-
 #: includes/class-minn-admin-db.php:2526
-#: includes/class-minn-admin-db.php:2544
-#: includes/class-minn-admin-db.php:2562
-msgid "Delete them"
+msgid "Every meta row belongs to a post that still exists."
 msgstr ""
 
 #: includes/class-minn-admin-db.php:2528
 #: includes/class-minn-admin-db.php:2546
 #: includes/class-minn-admin-db.php:2564
+msgid "Delete them"
+msgstr ""
+
+#: includes/class-minn-admin-db.php:2530
+#: includes/class-minn-admin-db.php:2548
+#: includes/class-minn-admin-db.php:2566
 msgid "Back up first. This permanently deletes rows."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2538
+#: includes/class-minn-admin-db.php:2540
 msgid "Orphaned user meta"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2541
+#: includes/class-minn-admin-db.php:2543
 msgid "These meta rows belong to users who no longer exist, usually left behind by a plugin that removed accounts directly."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2542
+#: includes/class-minn-admin-db.php:2544
 msgid "Every meta row belongs to a user who still exists."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2556
+#: includes/class-minn-admin-db.php:2558
 msgid "Orphaned term relationships"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2559
+#: includes/class-minn-admin-db.php:2561
 msgid "These rows link content to categories or tags that no longer exist."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2560
+#: includes/class-minn-admin-db.php:2562
 msgid "Every relationship points at a term that still exists."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2574
+#: includes/class-minn-admin-db.php:2576
 msgid "Stored revisions"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2577
+#: includes/class-minn-admin-db.php:2579
 msgid "Revisions are the editor safety net, so a large number is normal and not a fault. Trimming them is only worthwhile if the posts table has grown unwieldy."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2578
+#: includes/class-minn-admin-db.php:2580
 msgid "No revisions are stored."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2580
+#: includes/class-minn-admin-db.php:2582
 msgid "Delete all revisions"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2582
+#: includes/class-minn-admin-db.php:2584
 msgid "Back up first. This removes every saved revision permanently."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2592
+#: includes/class-minn-admin-db.php:2594
 msgid "Spam and trashed comments"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2595
+#: includes/class-minn-admin-db.php:2597
 msgid "Spam and trashed comments stay in the database until they are emptied. WordPress clears them on its own after a while."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2596
+#: includes/class-minn-admin-db.php:2598
 msgid "No spam or trashed comments are waiting."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2598
+#: includes/class-minn-admin-db.php:2600
 msgid "Delete spam"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2600
+#: includes/class-minn-admin-db.php:2602
 msgid "Back up first. This permanently deletes the comments."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2611
+#: includes/class-minn-admin-db.php:2613
 msgid "Expired WooCommerce sessions"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2614
+#: includes/class-minn-admin-db.php:2616
 msgid "Expired cart sessions should be cleared by a scheduled WooCommerce job. A large backlog usually means that job has stopped running."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2615
+#: includes/class-minn-admin-db.php:2617
 msgid "No expired sessions are left behind."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2617
+#: includes/class-minn-admin-db.php:2619
 msgid "Delete expired sessions"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2619
+#: includes/class-minn-admin-db.php:2621
 msgid "Back up first. Shoppers with an expired cart lose it, which has already happened by definition."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2630
+#: includes/class-minn-admin-db.php:2632
 msgid "Action Scheduler backlog"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2633
+#: includes/class-minn-admin-db.php:2635
 msgid "Pending and failed background jobs. A steady backlog is normal on a busy store; a very large one suggests the queue is not draining."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2634
+#: includes/class-minn-admin-db.php:2636
 msgid "No pending or failed background jobs."
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2636
+#: includes/class-minn-admin-db.php:2638
 msgid "Clean the queue"
 msgstr ""
 
-#: includes/class-minn-admin-db.php:2638
+#: includes/class-minn-admin-db.php:2640
 msgid "Removes finished actions. Pending work is left alone."
 msgstr ""
 

@@ -4,7 +4,7 @@
 checking on things, keeping plugins current. No code in here. If you build
 plugins, you want [for-plugin-authors.md](for-plugin-authors.md) instead.*
 
-*Current as of v0.49.0. This file ships inside the plugin, so the copy you
+*Current as of v0.50.0. This file ships inside the plugin, so the copy you
 are reading always matches the version you have installed.*
 
 ## What Minn is (and is not)
@@ -34,7 +34,9 @@ Three things to know before anything else:
 without a store still has the shorter navigation it needs:
 
 - **Workspace** — publishing and incoming material: Overview, Content, Media,
-  Comments, and plugin inboxes such as form entries.
+  Comments, and plugin inboxes such as form entries. Content lists Popup
+  Maker's popups beside pages, and drops its Posts tab (and the New
+  menu its Post row) on a site that switches the Posts screens off.
 - **Commerce** — store operations in a stable order: Orders, Subscriptions,
   Bookings, Customers, Products and Coupons. Only the items provided by the
   site's plugins appear. Opening an appointment takes you to its own page,
@@ -240,6 +242,11 @@ away:
   protected card's ⚙ chip has the same arrows; press them again to keep
   walking the block along. From the keyboard, ⌘⇧⌥T and ⌘⇧⌥Y move the
   block your cursor is in (Ctrl+Shift+Alt+T and Y on Windows).
+- **New lines in a block's lists.** In a block whose text is one item
+  per line, like a checklist, or paragraphs split by a blank line, Enter
+  starts a new line where you are typing, as a selected "New item" that
+  your typing replaces. Backspace at the start of a line joins it to the
+  one above, and in an empty line removes it.
 - **Links from a selection.** Select words and press ⌘K to link them; a
   selected web address fills the link field in itself, so Enter is all
   it takes.
@@ -318,6 +325,16 @@ away:
   (the filter spans every author, so it is offered to people who may edit
   others' posts). Beside it, Drafts narrows the list to drafts, for one
   post type or all of them.
+- **Popups have a panel of their own.** A Popup Maker popup opens in the
+  editor with a Popup panel that says in plain words whether it is
+  showing, where, what opens it, when it comes back after someone closes
+  it, and how often it was opened and clicked, with a switch to turn it
+  on or off once it is published. A duplicated popup gets its own
+  cookie, so closing the copy never hides the original, and starts with
+  no counts.
+- **A featured image only where the theme uses one.** The Featured image
+  box shows when the theme supports featured images, as in wp-admin; an
+  image already set still shows so it can be removed.
 - **Categories, tags and your own taxonomies** sit in the editor's
   Settings: a post type with taxonomies of its own (a wiki's topics, a
   portfolio's skills) gets one picker for each, where a chip adds or
@@ -367,6 +384,21 @@ counted as locked, with a link to edit them in wp-admin):
   field that was not saved and keeps it unsaved; what was stored stays,
   so a refused link never erases the saved one. An ACPT box its plugin shows only to certain accounts or
   on posts in a certain state stays out of Minn the same way.
+- **ACF's own checks apply.** A required field can't be cleared, a
+  number stays within its limits, an email address has to be one, and
+  the site's own ACF validation rules run, as in ACF's screens. A
+  published post or a media item keeps a value ACF would refuse and says
+  why; an options page saves nothing until every value passes.
+- **Content made only of fields opens as a form.** A type with no
+  writing area, like a theatre's shows or a team's staff profiles, opens
+  with its fields filling the page where the writing area would be, and
+  no empty body, toolbar or word count. A page whose theme builds it only
+  from fields and switches its writing area off works the same way, and
+  any body it already had stays as it was.
+- **ACF's tabs and accordions become sections**, in the dialog and on a
+  full-page form alike, with a row of links at the top to jump straight
+  to one. A section whose fields are all hidden by their conditions
+  hides too.
 - **The everyday types edit in place**: text, choices, switches,
   checkboxes, colors with a real picker, dates and times on the same
   calendar the editor's scheduling uses, files and images from the media
@@ -374,19 +406,27 @@ counted as locked, with a link to edit them in wp-admin):
   what the field allows. Image, file and gallery fields are read-only for
   someone who cannot use the media library.
 - **The structured types are real too.** A repeater is a stack of row
-  cards you add, reorder and remove. Flexible content, the field theme
-  page builders are made of, reads as a list of named sections, each
-  opening into its own fields. A gallery field opens the same images
-  editor the editor's gallery blocks use, and a rich-text field opens a
-  focused writing window that hands you back to the dialog when you
-  finish. Anything a row or dialog cannot show is preserved untouched
+  cards you add, reorder and remove. From four rows up each row folds to
+  one line that reads like a listing ("Wed, Nov 18, 2026 · Evening ·
+  Preview Night", with its photo beside it), follows your edits, and
+  opens with a click. Flexible content, the field theme page builders
+  are made of, reads as a list of named sections, each opening into its
+  own fields, and a folded section names what is in it. A list inside a
+  section or row opens as its own row cards, two levels down, and a
+  category field inside a row with up to 100 choices is a dropdown or a
+  set of switches, saved the way ACF saves it. A gallery field opens the
+  same images editor the editor's gallery blocks use, and a rich-text
+  field, in a row too, opens a focused writing window that hands you
+  back to the dialog when you finish. Anything a row or dialog cannot show is preserved untouched
   through every edit, reorder and removal, and a new row starts at each
   field's default, as in ACF's own screen.
 - **A few ACF fields stay in wp-admin.** Where Minn could not save a field
   without losing something, it leaves that field to ACF's own screen and
   counts it as locked: flexible content with sections switched off or
   renamed in ACF, a repeater holding a taxonomy field that saves terms,
-  and fields that come from a seamless clone. The rest of the post saves
+  a list inside a row that sets a minimum or maximum number of rows or
+  is required (ACF counts those rows only on its own screen), and fields
+  that come from a seamless clone. The rest of the post saves
   as usual.
 - **Theme settings pages.** ACF options pages (a footer, an announcement
   banner, a logo strip) live under the sidebar's Site Options entry with
@@ -506,7 +546,11 @@ Forms, Contact Form 7 with Flamingo or CFDB7, Ninja Forms, Formidable,
 Forminator, Everest Forms, SureForms, Elementor Pro and Bricks), Forms
 lists every entry, and an entry opens on its own page: who sent it with
 their email and phone, what they wrote, the rest of their answers and
-the plugin's notes. The arrows, or ← and →, step through the list you
+the plugin's notes. Uploaded photos show as thumbnails under their
+question, with other files listed by name; only files in your own
+site's uploads (and Gravity Forms' protected downloads) show as
+pictures, and any other address stays a plain link, so opening an entry
+never loads something a stranger typed into the form. The arrows, or ← and →, step through the list you
 came from. **Reply** writes back from the site to the address in the
 entry (Gravity Forms logs it in the entry's notes); because anyone can
 put an address in an entry by filling in the form, replying needs the
@@ -846,7 +890,11 @@ currency position setting puts it ("₹500" or "500 ₹").
   box per row and a tick where the product already sits. A row toggles
   without closing the list, and typing searches the whole site. When the
   term you want does not exist yet, Add new opens a small dialog for it,
-  which is where a category is asked for its parent.
+  which is where a category is asked for its parent. Products' own
+  Categories button (or ⌘K, "Manage product categories") opens the full
+  list of product categories, where you add, rename, nest, merge and
+  delete them, and a store role that may manage product categories can
+  open it without access to post categories.
 
   Images are tiles you drag to reorder. The first one is the picture your
   shop shows, so promoting a gallery photo is a drag rather than a trip to
