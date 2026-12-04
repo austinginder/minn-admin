@@ -423,8 +423,11 @@ const wp = ( args ) => {
 		const src = fs.readFileSync( path.join( __dirname, '..', 'assets', 'js', 'app.js' ), 'utf8' );
 		const from = src.indexOf( '\tconst PREVIEW_CSP_BLOCK' );
 		const to = src.indexOf( '\tdocument.addEventListener( \'click\', ( e ) => {', from );
-		const slice = src.slice( from, to );
-		t.check( 'the preview helpers are found in app.js (premise)', from > 0 && to > from && /function previewFrameHtml/.test( slice ), '' );
+		// The settle loop's pass count is declared with the editor's settle,
+		// far above the preview helpers: carry its declaration in.
+		const passes = ( src.match( /\n\tconst RT_SETTLE_PASSES = \d+;/ ) || [ '' ] )[ 0 ];
+		const slice = passes + '\n' + src.slice( from, to );
+		t.check( 'the preview helpers are found in app.js (premise)', from > 0 && to > from && /function previewFrameHtml/.test( slice ) && !! passes, '' );
 		const res = await page.evaluate( ( code ) => {
 			// eslint-disable-next-line no-new-func
 			const make = new Function( '$$', 'esc', '__', code + '\nreturn { previewSrcdoc, previewFrameHtml };' );

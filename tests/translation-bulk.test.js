@@ -6,7 +6,11 @@
  * minn_test_translation_pack offers three fake-locale packs for Hello Dolly
  * whose zips this suite serves from a Node server on 127.0.0.1 (never a
  * loopback into the site), so three rows are deterministic and their order
- * provable; whatever real packs the site has pending ride along, so nothing
+ * provable (each zip carries a padding comment that takes it past the
+ * prefetch's 1 KB floor, which refuses smaller bodies as error pages, so the
+ * packs are fetched side by side like real ones and the fetched state is
+ * reported, not caught by luck during install); whatever real packs the site
+ * has pending ride along, so nothing
  * here asserts on their outcome. Cleanup removes the fake locales through
  * the translations/remove route. Not Minn Admin's own packs: those must come
  * from its GitHub release and match the manifest's sha256 pin, so the

@@ -5,8 +5,11 @@
  *
  * Fixtures on minnadmin: the generic (Custom SMTP) connector configured
  * against Mailpit (127.0.0.1:1025) as enabled + primary, with
- * fixture-user / fixture-smtp-pass-123 stored for the mask test, and two
- * seeded events (real Recipient_Collection blobs via their own parser).
+ * fixture-user / fixture-smtp-pass-123 stored for the mask test. The
+ * "Welcome to Minn" event is seeded fresh each run by the one-shot
+ * minn_test_seed_gsmtp_welcome fixture (a real Recipient_Collection via
+ * their own parser): Gravity SMTP purges events after 7 days, so a
+ * hand-seeded row ages out.
  * The suite restores every setting it flips. The raw fixture route
  * (fixture-gsmtp-raw) reads the stored options directly — the masked
  * sentinel is unverifiable through the masked API by design.
@@ -60,6 +63,16 @@ const { launch, login, reporter, BASE } = require( './helpers' );
 		/* ===== List + seeded events ===== */
 		await page.goto( BASE + '/minn-admin/gravity-smtp', { waitUntil: 'domcontentloaded' } );
 		await page.waitForFunction( () => window.MINN, null, { timeout: 20000 } );
+		// One-shot: the option reads '' once the next request has seeded.
+		const armed = await page.evaluate( async () => {
+			const h = { 'Content-Type': 'application/json', 'X-WP-Nonce': window.MINN.nonce };
+			const r = await fetch( window.MINN.restUrl + 'wp/v2/settings', {
+				method: 'POST', headers: h, credentials: 'same-origin',
+				body: JSON.stringify( { minn_test_seed_gsmtp_welcome: '1' } ),
+			} );
+			return r.ok;
+		} );
+		t.check( 'welcome event fixture armed', armed );
 		await seedPrimary();
 		// Reload so the status card reflects the seeded primary.
 		await page.goto( BASE + '/minn-admin/gravity-smtp', { waitUntil: 'domcontentloaded' } );
