@@ -1079,10 +1079,12 @@ class Minn_Admin_DB {
 	/**
 	 * Option name prefixes whose NAME carries a licence key, so redacting the
 	 * value is not enough: classic Oxygen caches each update check under
-	 * edd_get_version_<product><key>. The browser leaves these rows out of
-	 * every list, count, search and sort, and a single-row read answers 404.
+	 * edd_get_version_<product><key>, and Burst counts each share link's
+	 * requests under burst_shared_link_request_count_<token>. The browser
+	 * leaves these rows out of every list, count, search and sort, and a
+	 * single-row read answers 404.
 	 */
-	const SECRET_NAME_PREFIXES = array( '_transient_edd_get_version_', '_transient_timeout_edd_get_version_' );
+	const SECRET_NAME_PREFIXES = array( '_transient_edd_get_version_', '_transient_timeout_edd_get_version_', '_transient_burst_shared_link_request_count_', '_transient_timeout_burst_shared_link_request_count_' );
 
 	/**
 	 * The option each registered core Connector (WP 7.0+) keeps its API key or

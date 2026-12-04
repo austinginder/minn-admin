@@ -15,8 +15,11 @@ defined( 'ABSPATH' ) || exit;
 // that open its statistics to anyone holding one, the Search Console
 // tokens, and from its settings rows the Pro licence key and the Slack
 // webhook its alerts post to. Also the copy of the licence key its WP-CLI
-// install keeps as a network option.
-minn_admin_secrets( 'burst-statistics', array( 'options' => array( 'burst_share_tokens', 'burst_gsc_tokens', 'burst_options_settings', 'burst_admin_options_notifications', 'burst_auto_installed_license', 'burst_buffer_dir_token', 'burst_ai_crawler_cf_token', 'burst_uptime_token', 'burst_license_parameters', 'burst_admin_options_core' ) ) );
+// install keeps as a network option. And two transients: the MainWP
+// user's application password, kept an hour, and the Search Console
+// sign-in's PKCE verifier (a share link's request count carries its token
+// in the row's name, so the browser leaves that row out entirely).
+minn_admin_secrets( 'burst-statistics', array( 'options' => array( 'burst_share_tokens', 'burst_gsc_tokens', 'burst_options_settings', 'burst_admin_options_notifications', 'burst_auto_installed_license', 'burst_buffer_dir_token', 'burst_ai_crawler_cf_token', 'burst_uptime_token', 'burst_license_parameters', 'burst_admin_options_core', '_transient_burst_mainwp_app_token_*', '_transient_burst_gsc_connect' ) ) );
 
 /**
  * Burst Statistics is loaded AND this user may read its reports.
