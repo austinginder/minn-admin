@@ -6080,6 +6080,8 @@ class Minn_Admin_REST {
 					'labels'       => array( 'singular_name' => $labels['singular_name'] ?? '' ),
 					'supports'     => (array) ( $t['supports'] ?? array() ),
 					'hierarchical' => ! empty( $t['hierarchical'] ),
+					// Its REST taxonomies: none spares the editor a lookup.
+					'taxonomies'   => array_values( (array) ( $t['taxonomies'] ?? array() ) ),
 				);
 			}
 			$out['types'] = $types;

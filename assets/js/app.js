@@ -7108,6 +7108,9 @@
 				supports: t.supports || {},
 				hierarchical: !! t.hierarchical,
 				viewable: !! t.viewable,
+				// Its taxonomies in REST, when the listing says (none: no
+				// lookup, which core answers 403 in edit context).
+				taxonomies: Array.isArray( t.taxonomies ) ? t.taxonomies : null,
 			} ) );
 		const wpb = list.find( ( t ) => t.slug === 'wp_block' && t.rest_base );
 		if ( wpb ) kept.push( { slug: 'wp_block', restBase: wpb.rest_base, name: decodeEntities( wpb.name ) || __( 'Patterns' ), singular: decodeEntities( ( wpb.labels && wpb.labels.singular_name ) || '' ) || __( 'Pattern' ), supports: wpb.supports || {}, hierarchical: false } );
@@ -40756,6 +40759,7 @@
 			editorTaxPromises[ base ] = loadTypes()
 				.then( ( types ) => {
 					const cpt = types.find( ( t ) => t.restBase === base );
+					if ( cpt && Array.isArray( cpt.taxonomies ) && ! cpt.taxonomies.length ) return {};
 					return cpt ? api( `wp/v2/taxonomies?type=${ encodeURIComponent( cpt.slug ) }&context=edit` ) : {};
 				} )
 				.then( ( taxes ) => Object.values( taxes || {} )
