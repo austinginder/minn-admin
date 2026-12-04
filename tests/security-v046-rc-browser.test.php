@@ -299,8 +299,28 @@ try {
 		};
 		add_filter( 'map_meta_cap', $keep, 10, 3 );
 		try {
-			$ready = function_exists( 'minn_admin_iawp_ready' ) && minn_admin_iawp_ready();
-			$check( "04-1 Independent Analytics: a role it grants no access browses none of its visitor tables (its own rule: " . ( $ready ? 'yes' : 'no' ) . ')', ! $ready && $hidden( $iawp ) && $viewer_refused( $p . 'bak_independent_analytics_views' ) );
+			$vendor = class_exists( '\\IAWP\\Capability_Manager' ) && method_exists( '\\IAWP\\Capability_Manager', 'can_view' ) ? \IAWP\Capability_Manager::can_view() : null;
+			$ready  = function_exists( 'minn_admin_iawp_ready' ) && minn_admin_iawp_ready();
+			if ( true === $vendor ) {
+				// Newer releases ask manage_options for their administrator,
+				// the browser's own floor: no role reaches the browser that
+				// the plugin refuses, so that case cannot arise. What can be
+				// held is that Minn reads the plugin's rule, not its own.
+				$deny = function ( $caps, $cap, $user_id ) use ( $probe ) {
+					return ( 'manage_options' === $cap && $user_id === $probe ) ? array( 'do_not_allow' ) : $caps;
+				};
+				add_filter( 'map_meta_cap', $deny, 10, 3 );
+				try {
+					$vendor_mo = \IAWP\Capability_Manager::can_view();
+					$ready_mo  = function_exists( 'minn_admin_iawp_ready' ) && minn_admin_iawp_ready();
+				} finally {
+					remove_filter( 'map_meta_cap', $deny, 10 );
+				}
+				$check( '04-1 Independent Analytics: Minn admits a role exactly when the plugin\'s own rule does (it asks manage_options here)', $ready === $vendor && false === $vendor_mo && $ready_mo === $vendor_mo, wp_json_encode( array( $ready, $vendor, $ready_mo, $vendor_mo ) ) );
+				$skip( '04-1 Independent Analytics: a role it refuses cannot reach the browser (its administrator test is manage_options, the browser\'s floor)' );
+			} else {
+				$check( "04-1 Independent Analytics: a role it grants no access browses none of its visitor tables (its own rule: " . ( $ready ? 'yes' : 'no' ) . ')', ! $ready && $hidden( $iawp ) && $viewer_refused( $p . 'bak_independent_analytics_views' ) );
+			}
 		} finally {
 			remove_filter( 'map_meta_cap', $keep, 10 );
 		}

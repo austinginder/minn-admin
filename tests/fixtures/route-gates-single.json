@@ -114,6 +114,9 @@
         "DELETE /minn-admin/v1/ninja-forms/entries/(?P<id>\\d+)": [
             "administrator"
         ],
+        "DELETE /minn-admin/v1/post-smtp/emails/(?P<id>\\d+)": [
+            "administrator"
+        ],
         "DELETE /minn-admin/v1/post-types/(?P<slug>[a-z0-9_-]+)": [
             "administrator"
         ],
@@ -897,6 +900,18 @@
             "author",
             "editor",
             "shop_manager",
+            "administrator"
+        ],
+        "GET /minn-admin/v1/post-smtp/emails": [
+            "administrator"
+        ],
+        "GET /minn-admin/v1/post-smtp/emails/(?P<id>\\d+)": [
+            "administrator"
+        ],
+        "GET /minn-admin/v1/post-smtp/emails/(?P<id>\\d+)/view": [
+            "administrator"
+        ],
+        "GET /minn-admin/v1/post-smtp/status": [
             "administrator"
         ],
         "GET /minn-admin/v1/post-types": [
@@ -1810,6 +1825,9 @@
             "administrator"
         ],
         "POST /minn-admin/v1/plugins/upload": [
+            "administrator"
+        ],
+        "POST /minn-admin/v1/post-smtp/emails/(?P<id>\\d+)/resend": [
             "administrator"
         ],
         "POST /minn-admin/v1/post-types": [

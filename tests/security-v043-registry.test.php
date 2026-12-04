@@ -1642,11 +1642,16 @@ if ( class_exists( 'GFAPI' ) && method_exists( 'Minn_Admin_REST', 'entry_reply' 
 		if ( username_exists( 'minn_v043_notes' ) ) {
 			wp_delete_user( (int) username_exists( 'minn_v043_notes' ) );
 		}
+		// The sender names themself after the site. A blank site name (an
+		// earlier suite can leave one) would make any display name match, so
+		// the check then uses a fixed stand-in.
+		$fsl_gf_site  = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		$fsl_gf_site  = '' !== trim( $fsl_gf_site ) ? $fsl_gf_site : 'Minn Site Name Stand-in';
 		$fsl_gf_user  = wp_insert_user( array(
 			'user_login'   => 'minn_v043_notes',
 			'user_pass'    => wp_generate_password( 24 ),
 			'user_email'   => 'minn-v043-notes@example.com',
-			'display_name' => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
+			'display_name' => $fsl_gf_site,
 			'role'         => 'editor',
 		) );
 		$fsl_gf_u = new WP_User( $fsl_gf_user );
@@ -1682,7 +1687,7 @@ if ( class_exists( 'GFAPI' ) && method_exists( 'Minn_Admin_REST', 'entry_reply' 
 		$check( 'Entry reply: a delegated notes cap can still reply (200)', 200 === $fsl_gf_st && $fsl_gf_sent, 'status ' . $fsl_gf_st );
 		$check( 'Entry reply: below manage_options it goes From the sender', $fsl_gf_sent && false !== stripos( $fsl_gf_from( $fsl_gf_sent ), 'minn-v043-notes@example.com' ), $fsl_gf_from( $fsl_gf_sent ?: array() ) );
 		$check( 'Entry reply: below manage_options the site address appears in no header', $fsl_gf_sent && false === stripos( $fsl_gf_hdrs, $fsl_gf_admin ), $fsl_gf_hdrs );
-		$check( 'Entry reply: the sender cannot pose as the site by display name', $fsl_gf_sent && false === strpos( $fsl_gf_hdrs, wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) . ' <' ), $fsl_gf_hdrs );
+		$check( 'Entry reply: the sender cannot pose as the site by display name', $fsl_gf_sent && false === strpos( $fsl_gf_hdrs, $fsl_gf_site ), $fsl_gf_hdrs );
 		// Hostile: no usable address of their own must not fall back to the site's.
 		global $wpdb;
 		$wpdb->update( $wpdb->users, array( 'user_email' => '' ), array( 'ID' => $fsl_gf_user ) );

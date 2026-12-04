@@ -359,7 +359,11 @@ if ( ! class_exists( '\FluentForm\App\Services\FormBuilder\ShortCodeParser' ) ||
 			$row  = wpFluent()->table( 'fluentform_submissions' )->find( $eid );
 			$real = (string) \FluentForm\App\Services\FormBuilder\ShortCodeParser::parse( $msg, $row, json_decode( $row->response, true ), minn_admin_fluent_form( $form ), false, true );
 			\FluentForm\App\Services\FormBuilder\ShortCodeParser::resetData();
-			$check( 'Fluent control: their own parser still resolves every code', false !== strpos( $real, $s_meta ) && false !== strpos( $real, $s_addon ) && false !== strpos( $real, 'PpNickValue' ) && false === strpos( $real, '[tag: ' ), $cut( $real ) );
+			// From 6.2.18 Fluent itself refuses {user.<meta>} for a key that
+			// reads as a secret (this fixture's does): then its own send
+			// leaves the value out too, and the preview agrees with it.
+			$denied = method_exists( '\FluentForm\App\Services\FormBuilder\ShortCodeParser', 'isDeniedUserProperty' ) && \FluentForm\App\Services\FormBuilder\ShortCodeParser::isDeniedUserProperty( 'minn_pp_secret' );
+			$check( 'Fluent control: their own parser still resolves every code it allows', ( $denied ? false === strpos( $real, $s_meta ) : false !== strpos( $real, $s_meta ) ) && false !== strpos( $real, $s_addon ) && false !== strpos( $real, 'PpNickValue' ) && false === strpos( $real, '[tag: ' ), ( $denied ? 'meta key denied by Fluent; ' : '' ) . $cut( $real ) );
 		} finally {
 			remove_filter( $hook, $addon );
 		}
