@@ -277,14 +277,17 @@ function minn_admin_wpcode_clean_code( $code_type, $code ) {
  * WPCode_Snippet::save(), so an adapter writing through the model gets the
  * activation and capability backstops save() carries but not this one. Minn
  * calls the vendor's own static so the rule stays theirs; without the class
- * loaded there is nothing to reproduce and the write proceeds.
+ * loaded there is nothing to reproduce and the write proceeds. WPCode 2.4.2
+ * removed the check (the static is deprecated and answers false), so from
+ * there on its form refuses nothing and neither does Minn.
  *
  * @param string $code Raw code about to be stored.
  * @return WP_Error|true
  */
 function minn_admin_wpcode_guard_code( $code ) {
 	if ( ! class_exists( 'WPCode_Snippet_Execute' )
-		|| ! method_exists( 'WPCode_Snippet_Execute', 'is_code_not_allowed' ) ) {
+		|| ! method_exists( 'WPCode_Snippet_Execute', 'is_code_not_allowed' )
+		|| ( defined( 'WPCODE_VERSION' ) && version_compare( (string) WPCODE_VERSION, '2.4.2', '>=' ) ) ) {
 		return true;
 	}
 	if ( WPCode_Snippet_Execute::is_code_not_allowed( (string) $code ) ) {

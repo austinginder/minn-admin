@@ -141,17 +141,20 @@ function minn_admin_asset_cleanup_schema() {
 			'groups' => array(
 				array(
 					'title'  => __( 'Plugin behaviour', 'minn-admin' ),
-					'fields' => array(
+					'fields' => array_values( array_filter( array(
 						array(
 							'key'   => 'test_mode',
 							'label' => __( 'Test mode', 'minn-admin' ),
 							'type'  => 'toggle',
 							'help'  => 'Only admins see optimizations; guests get an unoptimized view.',
 						),
-						array( 'key' => 'dashboard_show', 'label' => __( 'Manage assets in the Dashboard', 'minn-admin' ), 'type' => 'toggle' ),
+						// From 1.4.1 Asset CleanUp keeps dashboard_show on for good
+						// (a legacy key; switching it off only hides the edit-screen
+						// panel), so the switch is left to its own screen there.
+						method_exists( '\\WpAssetCleanUp\\Settings', 'normalizeManagementLocations' ) ? null : array( 'key' => 'dashboard_show', 'label' => __( 'Manage assets in the Dashboard', 'minn-admin' ), 'type' => 'toggle' ),
 						array( 'key' => 'frontend_show', 'label' => __( 'Manage assets on the front-end', 'minn-admin' ), 'type' => 'toggle' ),
 						array( 'key' => 'hide_from_admin_bar', 'label' => __( 'Hide from admin bar', 'minn-admin' ), 'type' => 'toggle' ),
-					),
+					) ) ),
 				),
 			),
 		),

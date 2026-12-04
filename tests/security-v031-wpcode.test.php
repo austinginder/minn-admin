@@ -140,9 +140,14 @@ $check(
 // --- 3. restricted code --------------------------------------------------
 wp_set_current_user( $admin );
 $restricted = str_repeat( "eval(\$x);\n", 6 );
+// WPCode 2.4.2 removed its restricted-code check (the static is deprecated
+// and answers false), so its form takes this code and so does Minn's route.
+$vendor_restricts = class_exists( 'WPCode_Snippet_Execute' ) && ! ( defined( 'WPCODE_VERSION' ) && version_compare( (string) WPCODE_VERSION, '2.4.2', '>=' ) )
+	&& WPCode_Snippet_Execute::is_code_not_allowed( $restricted );
 $check(
-	'WPCode itself treats the payload as restricted',
-	class_exists( 'WPCode_Snippet_Execute' ) && WPCode_Snippet_Execute::is_code_not_allowed( $restricted )
+	'WPCode\'s own rule is known: it restricts the payload, or (2.4.2+) it no longer checks',
+	$vendor_restricts || ( defined( 'WPCODE_VERSION' ) && version_compare( (string) WPCODE_VERSION, '2.4.2', '>=' ) ),
+	defined( 'WPCODE_VERSION' ) ? 'WPCode ' . WPCODE_VERSION : 'no version'
 );
 
 $response = $post(
@@ -154,8 +159,8 @@ if ( 200 === $response->get_status() ) {
 	$created[] = isset( $data['id'] ) ? (int) $data['id'] : 0;
 }
 $check(
-	'Restricted code is refused on create',
-	403 === $response->get_status(),
+	$vendor_restricts ? 'Restricted code is refused on create' : 'Code WPCode no longer restricts is taken on create, as its own form takes it',
+	$vendor_restricts ? 403 === $response->get_status() : 200 === $response->get_status(),
 	'status ' . $response->get_status()
 );
 
