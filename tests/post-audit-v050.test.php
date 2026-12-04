@@ -23,7 +23,8 @@
  *
  * Each section fails on the commit before its fix and passes after, with a
  * control.
- * Everything is registered in memory for the run; nothing is written.
+ * L1-L3 register in memory for the run; F6 inserts three posts and
+ * deletes them however the run ends.
  *
  * Run: wp eval-file <ABSOLUTE path>/tests/post-audit-v050.test.php --user=admin --path=<site>
  *
