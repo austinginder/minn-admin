@@ -1454,16 +1454,23 @@ function minn_admin_acf_term_choice_field( $m, $sub ) {
 		'hide_empty' => false,
 		'number'     => 101,
 	) );
-	if ( ! is_array( $terms ) || count( $terms ) > 100 ) {
+	// No terms means no list to check a value against: the sub stays locked.
+	if ( ! is_array( $terms ) || ! $terms || count( $terms ) > 100 ) {
 		return null;
 	}
 	$choices = array();
 	$options = array();
 	foreach ( $terms as $t ) {
+		if ( ! $t instanceof WP_Term ) {
+			continue;
+		}
 		$label                           = trim( html_entity_decode( wp_strip_all_tags( (string) $t->name ), ENT_QUOTES ) );
 		$label                           = '' !== $label ? $label : (string) $t->term_id;
 		$choices[ (string) $t->term_id ] = $label;
 		$options[]                       = array( (string) $t->term_id, $label );
+	}
+	if ( ! $choices ) {
+		return null;
 	}
 	$m['type']      = 'relation' === $m['type'] ? 'multicheck' : 'select';
 	$m['choices']   = $choices;
@@ -2194,12 +2201,12 @@ function minn_admin_acf_fields_payload( $post_id, $post_type ) {
 			// group reads in the sections its author chose. An accordion
 			// endpoint hands the fields after it back to their tab.
 			if ( 'tab' === ( $f['type'] ?? '' ) ) {
-				$tab     = trim( wp_strip_all_tags( (string) ( $f['label'] ?? '' ) ) );
+				$tab     = trim( html_entity_decode( wp_strip_all_tags( (string) ( $f['label'] ?? '' ) ), ENT_QUOTES ) );
 				$section = $tab;
 				continue;
 			}
 			if ( 'accordion' === ( $f['type'] ?? '' ) ) {
-				$section = empty( $f['endpoint'] ) ? trim( wp_strip_all_tags( (string) ( $f['label'] ?? '' ) ) ) : $tab;
+				$section = empty( $f['endpoint'] ) ? trim( html_entity_decode( wp_strip_all_tags( (string) ( $f['label'] ?? '' ) ), ENT_QUOTES ) ) : $tab;
 				continue;
 			}
 			if ( in_array( $f['type'] ?? '', MINN_ADMIN_ACF_CHROME_TYPES, true ) ) {

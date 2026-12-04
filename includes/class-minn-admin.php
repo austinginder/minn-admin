@@ -2666,6 +2666,11 @@ class Minn_Admin {
 			if ( 'attachment' === $pt->name || post_type_supports( $pt->name, 'editor' ) ) {
 				continue;
 			}
+			// The editor knows types by their wp/v2 base; a type under its own
+			// namespace could share a base with posts or pages and lock them.
+			if ( ! empty( $pt->rest_namespace ) && 'wp/v2' !== $pt->rest_namespace ) {
+				continue;
+			}
 			$out[] = (string) ( $pt->rest_base ? $pt->rest_base : $pt->name );
 		}
 		return $out;
