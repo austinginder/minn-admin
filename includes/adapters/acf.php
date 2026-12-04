@@ -1483,7 +1483,7 @@ function minn_admin_acf_term_choice_field( $m, $sub ) {
 	return $m;
 }
 
-function minn_admin_acf_flatten_subs( $sub_fields ) {
+function minn_admin_acf_flatten_subs( $sub_fields, $depth = 0 ) {
 	$subs   = array();
 	$locked = 0;
 	// Every key inside this unit, so a sub's conditional logic can be told
@@ -1503,7 +1503,7 @@ function minn_admin_acf_flatten_subs( $sub_fields ) {
 		}
 	};
 	$keys( $sub_fields );
-	$push = function ( $sub, $label_prefix, $name_prefix, $gpath ) use ( &$push, &$subs, &$locked, &$own ) {
+	$push = function ( $sub, $label_prefix, $name_prefix, $gpath ) use ( &$push, &$subs, &$locked, &$own, $depth ) {
 		if ( in_array( $sub['type'] ?? '', MINN_ADMIN_ACF_CHROME_TYPES, true ) ) {
 			return;
 		}
@@ -1541,11 +1541,37 @@ function minn_admin_acf_flatten_subs( $sub_fields ) {
 			}
 			return;
 		}
+		// A repeater inside a row (a section's list of tiles, a column's
+		// questions) edits as its own row cards, two levels down at most.
+		// Its rows merge against the stored ones like any repeater's.
+		if ( 'repeater' === ( $sub['type'] ?? '' ) ) {
+			$inner = $depth < 2 && ! empty( $sub['name'] ) && ! empty( $sub['key'] )
+				? minn_admin_acf_flatten_subs( $sub['sub_fields'] ?? array(), $depth + 1 )
+				: array( 'subs' => array() );
+			if ( ! $inner['subs'] ) {
+				$locked++;
+				return;
+			}
+			$subs[] = array(
+				'name'      => $name_prefix . $sub['name'],
+				'label'     => $label_prefix . $sub['label'],
+				'type'      => 'rows',
+				'choices'   => null,
+				'anyChoice' => null,
+				'subfields' => minn_admin_acf_client_subs( $inner['subs'] ),
+				'subLocked' => $inner['locked'],
+				'key'       => $sub['key'],
+				'gpath'     => $gpath ? $gpath : null,
+				'subs'      => $inner['subs'],
+				'_acf'      => $sub,
+			);
+			return;
+		}
 		$m = minn_admin_acf_map_field( $sub );
 		if ( $m && 'taxonomy' === ( $sub['type'] ?? '' ) ) {
 			$m = minn_admin_acf_term_choice_field( $m, $sub );
 		}
-		if ( ! $m || in_array( $m['type'], array( 'wysiwyg', 'suggest', 'relation' ), true ) ) {
+		if ( ! $m || in_array( $m['type'], array( 'suggest', 'relation' ), true ) ) {
 			$locked++;
 			return;
 		}
@@ -1589,7 +1615,7 @@ function minn_admin_acf_flatten_subs( $sub_fields ) {
  */
 function minn_admin_acf_client_subs( $subs ) {
 	return array_map( function ( $s ) {
-		unset( $s['key'], $s['gpath'], $s['termTax'] );
+		unset( $s['key'], $s['gpath'], $s['termTax'], $s['subs'], $s['_acf'] );
 		return $s;
 	}, $subs );
 }
@@ -1822,6 +1848,8 @@ function minn_admin_acf_eval_rule( $rule, $get_value ) {
  */
 function minn_admin_acf_value_out( $f, $v ) {
 	switch ( $f['type'] ) {
+		case 'rows':
+			return minn_admin_acf_rows_out( $f, $v );
 		case 'true_false':
 			return ! empty( $v );
 		case 'image':
@@ -2035,6 +2063,12 @@ function minn_admin_acf_row_overlay_in( $subs, $vals, $base, $scope = 'post' ) {
 			$v = 'link' === ( $sub['type'] ?? '' ) ? minn_admin_acf_link_legacy( $was ) : null;
 			if ( null === $v ) {
 				continue; // the stored value as served, not an edit
+			}
+		} elseif ( 'rows' === ( $sub['type'] ?? '' ) ) {
+			// A nested list merges against the list this row stored.
+			$v = minn_admin_acf_rows_in( $sub, $vals[ $sub['name'] ], $held ? $was : array(), $scope );
+			if ( null === $v ) {
+				continue;
 			}
 		} else {
 			$v = minn_admin_acf_choices_keep( $sub, minn_admin_acf_value_in( $sub, $vals[ $sub['name'] ], $scope ), $held ? $was : null );

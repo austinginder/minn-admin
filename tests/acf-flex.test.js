@@ -6,13 +6,14 @@
  *
  * The preservation discipline is the point of most of these checks: a kept
  * row overlays only the subs the form rendered onto the stored row it
- * references, so a locked sub (a wysiwyg in a layout) survives an edit to
- * its sibling, a reorder, and an add — and a section whose layout the field
+ * references, so a sub sent back as served (the banner's rich-text notes)
+ * or one the form never renders survives an edit to its sibling, a
+ * reorder, and an add — and a section whose layout the field
  * no longer declares rides through untouched rather than disappearing.
  *
  * Flexible content is ACF Pro. minnadmin runs Pro with `page_sections` on
  * the "Post details" group (layouts: banner = heading text + tone select +
- * notes wysiwyg (locked), faq = question text + answer textarea) and
+ * notes wysiwyg, faq = question text + answer textarea) and
  * `opt_sections` on the "Minn Options Lab" page (hero / quote / spacer /
  * embed). Without a flex field on posts this SKIPs (exit 0); the options
  * half skips on its own if no options page carries one.
@@ -55,7 +56,10 @@ const { launch, login, deletePost, openEditor, reporter, BASE } = require( './he
 	const names = Object.keys( flexField.layouts );
 	// Two layouts with different schemas is what makes this a flex test at
 	// all; one of them should carry a locked sub for the preservation check.
-	const withLock = names.find( ( n ) => flexField.layouts[ n ].subLocked > 0 ) || names[ 0 ];
+	const hasRich = ( n ) => flexField.layouts[ n ].subfields.some( ( s ) => s.type === 'wysiwyg' );
+	const withLock = names.find( ( n ) => flexField.layouts[ n ].subLocked > 0 ) || names.find( hasRich ) || names[ 0 ];
+	const anyLocked = flexField.layouts[ withLock ].subLocked > 0;
+	const richSub = ( flexField.layouts[ withLock ].subfields.find( ( s ) => s.type === 'wysiwyg' ) || {} ).name || null;
 	const other = names.find( ( n ) => n !== withLock ) || names[ 0 ];
 	const textSubOf = ( n ) => ( flexField.layouts[ n ].subfields.find( ( s ) => s.type === 'text' )
 		|| flexField.layouts[ n ].subfields[ 0 ] ).name;
@@ -63,8 +67,14 @@ const { launch, login, deletePost, openEditor, reporter, BASE } = require( './he
 	const otherText = textSubOf( other );
 
 	t.check( 'field maps every declared layout', names.length >= 2, names.join( ',' ) );
-	t.check( 'a layout with an unrenderable sub reports it as locked',
-		flexField.layouts[ withLock ].subLocked > 0, String( flexField.layouts[ withLock ].subLocked ) );
+	// Rich text renders in a section now (the rich-text modal); a layout
+	// still reports any sub the form cannot draw.
+	if ( anyLocked ) {
+		t.check( 'a layout with an unrenderable sub reports it as locked',
+			flexField.layouts[ withLock ].subLocked > 0, String( flexField.layouts[ withLock ].subLocked ) );
+	} else {
+		t.check( 'a rich-text sub ships as an editable sub', !! richSub, JSON.stringify( flexField.layouts[ withLock ].subfields.map( ( s ) => s.type ) ) );
+	}
 	t.check( 'layouts ship a label and their own subfields',
 		names.every( ( n ) => typeof flexField.layouts[ n ].label === 'string' && Array.isArray( flexField.layouts[ n ].subfields ) ) );
 
@@ -95,18 +105,18 @@ const { launch, login, deletePost, openEditor, reporter, BASE } = require( './he
 		} );
 		const row = ( await r.json() ).acf[ a.F ][ 0 ];
 		const key = Object.keys( row ).find( ( k ) => k !== 'acf_fc_layout' && a.mapped.indexOf( k ) === -1 );
-		if ( ! key ) return null;
-		const rows = [
-			{ acf_fc_layout: a.withLock, [ a.lockText ]: 'Seeded first', [ key ]: '<p>locked note</p>' },
-			{ acf_fc_layout: a.other, [ a.otherText ]: 'Seeded second' },
-		];
+		if ( ! key && ! a.richSub ) return null;
+		const first = { acf_fc_layout: a.withLock, [ a.lockText ]: 'Seeded first' };
+		if ( key ) first[ key ] = '<p>locked note</p>';
+		if ( a.richSub ) first[ a.richSub ] = '<p>kept note</p>';
+		const rows = [ first, { acf_fc_layout: a.other, [ a.otherText ]: 'Seeded second' } ];
 		const w = await fetch( window.MINN.restUrl + 'wp/v2/posts/' + a.id, {
 			method: 'POST', credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': window.MINN.nonce },
 			body: JSON.stringify( { acf: { [ a.F ]: rows } } ),
 		} );
-		return w.ok ? key : null;
-	}, { id, F, withLock, other, lockText, otherText, mapped: flexField.layouts[ withLock ].subfields.map( ( s ) => s.name ) } );
+		return w.ok ? ( key || null ) : null;
+	}, { id, F, withLock, other, lockText, otherText, richSub, mapped: flexField.layouts[ withLock ].subfields.map( ( s ) => s.name ) } );
 
 	const readFlex = () => page.evaluate( async ( a ) => {
 		const r = await fetch( window.MINN.restUrl + 'wp/v2/posts/' + a.id + '?context=edit&_fields=minn_acf', {
@@ -129,6 +139,7 @@ const { launch, login, deletePost, openEditor, reporter, BASE } = require( './he
 		hidden: !! ( e.querySelector( '.minn-rows-body' ) || {} ).hidden,
 		note: ( ( e.querySelector( '.minn-insp-note' ) || {} ).textContent || '' ).trim(),
 		subs: e.querySelectorAll( '[data-rowsub]' ).length,
+		rich: !! e.querySelector( '[data-rowsub][data-ftype="wysiwyg"]' ),
 	} ) ) );
 	const save = async () => {
 		const wait = page.waitForResponse( ( res ) =>
@@ -164,8 +175,13 @@ const { launch, login, deletePost, openEditor, reporter, BASE } = require( './he
 		t.check( 'an expanded card renders only its layout\'s fields',
 			opened[ 0 ].subs === flexField.layouts[ withLock ].subfields.length,
 			opened[ 0 ].subs + ' vs ' + flexField.layouts[ withLock ].subfields.length );
-		t.check( 'the locked sub is named as living in wp-admin',
-			/lives in wp-admin|live in wp-admin/.test( opened[ 0 ].note ), opened[ 0 ].note );
+		if ( anyLocked ) {
+			t.check( 'the locked sub is named as living in wp-admin',
+				/lives in wp-admin|live in wp-admin/.test( opened[ 0 ].note ), opened[ 0 ].note );
+		}
+		if ( richSub ) {
+			t.check( 'the rich-text sub renders as a rich-text control', opened[ 0 ].rich );
+		}
 
 		// Edit the first section's text; the collapsed summary tracks typing.
 		await page.click( `${ sel } [data-rowsub="0:${ lockText }"]`, { clickCount: 3 } );
@@ -178,6 +194,9 @@ const { launch, login, deletePost, openEditor, reporter, BASE } = require( './he
 		t.check( 'the edit saved into its own section', stored[ 0 ].values[ lockText ] === 'Edited first', JSON.stringify( stored[ 0 ].values ) );
 		t.check( 'the sibling section is untouched', stored[ 1 ].values[ otherText ] === 'Seeded second', JSON.stringify( stored[ 1 ].values ) );
 		let raw = await readRaw();
+		if ( richSub ) {
+			t.check( 'the rich text sent back as served survived the edit', /kept note/.test( String( raw[ 0 ][ richSub ] || '' ) ), JSON.stringify( raw[ 0 ][ richSub ] ) );
+		}
 		if ( lockedKey ) {
 			t.check( 'the locked sub survived the edit', /locked note/.test( String( raw[ 0 ][ lockedKey ] || '' ) ), JSON.stringify( raw[ 0 ][ lockedKey ] ) );
 		}
@@ -209,6 +228,9 @@ const { launch, login, deletePost, openEditor, reporter, BASE } = require( './he
 		raw = await readRaw();
 		t.check( 'the reorder moved the whole section', stored[ 0 ].values[ otherText ] === 'Seeded second'
 			&& stored[ 1 ].values[ lockText ] === 'Edited first', JSON.stringify( stored.map( ( r ) => r.__layout ) ) );
+		if ( richSub ) {
+			t.check( 'the rich text travelled with its section', /kept note/.test( String( raw[ 1 ][ richSub ] || '' ) ), JSON.stringify( raw[ 1 ][ richSub ] ) );
+		}
 		if ( lockedKey ) {
 			t.check( 'the locked sub travelled with its section', /locked note/.test( String( raw[ 1 ][ lockedKey ] || '' ) ), JSON.stringify( raw[ 1 ][ lockedKey ] ) );
 		}

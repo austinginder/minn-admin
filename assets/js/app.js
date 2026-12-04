@@ -3110,6 +3110,12 @@
 		// an inert card and rides through the save untouched.
 		const layoutOf = ( r ) => ( flex && ! r.__locked ? layouts[ r.__layout ] || null : null );
 		const defFor = ( r ) => ( flex ? ( layoutOf( r ) || {} ).subfields || [] : def );
+		// A row can hold a list of its own (a section's tiles), drawn by a
+		// nested copy of this control. Each copy answers only for its own
+		// elements and leaves the nested one's events to it.
+		const LIST_SEL = '[data-ftype="rows"], [data-ftype="flex"]';
+		const owns = ( el ) => !! el && !! el.parentElement && el.parentElement.closest( LIST_SEL ) === wrap;
+		const ownSub = ( key ) => $$( `[data-rowsub="${ key }"]`, wrap ).find( owns ) || null;
 		const payload = () => rows.map( ( r ) => {
 			const out = {};
 			if ( r.__idx != null ) out.__idx = r.__idx;
@@ -3128,6 +3134,24 @@
 		// the list the save sent (the control changed while it was in
 		// flight), each row is anchored to where that list put it instead.
 		wrap._rowsResync = ( sent ) => {
+			// Nested lists first, each against the list its row was sent
+			// with (found by the row's anchor before it moves).
+			rows.forEach( ( r, i ) => {
+				const sentRow = Array.isArray( sent ) && r.__idx != null ? sent.find( ( x ) => x && x.__idx === r.__idx ) : null;
+				defFor( r ).forEach( ( sf ) => {
+					if ( sf.type !== 'rows' ) return;
+					const inner = Array.isArray( sent )
+						? ( sentRow && sentRow.values && Array.isArray( sentRow.values[ sf.name ] ) ? sentRow.values[ sf.name ] : [] )
+						: undefined;
+					const live = ownSub( `${ i }:${ sf.name }` );
+					if ( live && live._rowsResync ) {
+						r.values[ sf.name ] = live._rowsResync( inner );
+					} else if ( Array.isArray( r.values[ sf.name ] ) ) {
+						r.values[ sf.name ] = inner ? rowsReanchor( r.values[ sf.name ], inner )
+							: r.values[ sf.name ].map( ( x, j ) => Object.assign( {}, x, { __idx: j } ) );
+					}
+				} );
+			} );
 			if ( Array.isArray( sent ) ) {
 				rowsReanchor( rows, sent ).forEach( ( a, i ) => { rows[ i ].__idx = a.__idx; } );
 			} else {
@@ -3157,27 +3181,61 @@
 		const rowSummary = ( r ) => {
 			const parts = [];
 			let text = '';
+			let dated = false;
 			defFor( r ).forEach( ( sf ) => {
 				const v = r.values[ sf.name ];
 				if ( v == null || v === '' || v === false || ( Array.isArray( v ) && ! v.length ) ) return;
-				if ( sf.type === 'date' || sf.type === 'datetime' ) parts.push( dateLabel( v ) );
+				if ( sf.type === 'date' || sf.type === 'datetime' ) { parts.push( dateLabel( v ) ); dated = true; }
 				else if ( sf.type === 'time' ) parts.push( String( v ) );
 				else if ( sf.type === 'select' || sf.type === 'radio' ) parts.push( labelOf( sf, v ) );
 				else if ( sf.type === 'multicheck' && Array.isArray( v ) ) parts.push( v.map( ( x ) => labelOf( sf, x ) ).join( ', ' ) );
 				else if ( sf.type === 'true_false' && v === true ) parts.push( sf.label || sf.name );
 				else if ( ! text && [ 'text', 'textarea', 'email', 'number' ].indexOf( sf.type ) !== -1 ) text = String( v ).replace( /\s+/g, ' ' ).trim();
 			} );
-			if ( text ) parts.push( text );
+			// A dated row (a performance) reads date first; any other row
+			// leads with its words (a tile's name), its picks after.
+			if ( text ) {
+				if ( dated ) parts.push( text );
+				else parts.unshift( text );
+			}
 			const s2 = parts.join( ' · ' );
 			return s2.length > 110 ? s2.slice( 0, 110 ) + '…' : s2;
 		};
 		const previewOf = ( r ) => {
 			if ( ! flex ) return rowSummary( r );
-			const sub = defFor( r ).find( ( sf ) => [ 'text', 'textarea', 'email', 'url' ].indexOf( sf.type ) !== -1
-				&& String( r.values[ sf.name ] == null ? '' : r.values[ sf.name ] ).trim() );
-			if ( ! sub ) return '';
-			const s = String( r.values[ sub.name ] ).replace( /\s+/g, ' ' ).trim();
-			return s.length > 70 ? s.slice( 0, 70 ) + '…' : s;
+			const clip = ( t ) => ( t.length > 70 ? t.slice( 0, 70 ) + '…' : t );
+			const filled = ( sf ) => String( r.values[ sf.name ] == null ? '' : r.values[ sf.name ] ).trim();
+			const sub = defFor( r ).find( ( sf ) => [ 'text', 'textarea', 'email', 'url' ].indexOf( sf.type ) !== -1 && filled( sf ) );
+			// A list inside the section reads as the names of what it holds
+			// (a section's tiles), after the section's own title if it has one.
+			const nest = defFor( r ).find( ( sf ) => sf.type === 'rows' && Array.isArray( r.values[ sf.name ] ) && r.values[ sf.name ].length );
+			let listText = '';
+			if ( nest ) {
+				const list = r.values[ nest.name ];
+				const names = list.map( ( x ) => {
+					const vals = ( x && x.values ) || {};
+					const t = ( nest.subfields || [] ).find( ( sf ) => [ 'text', 'textarea' ].indexOf( sf.type ) !== -1 && String( vals[ sf.name ] == null ? '' : vals[ sf.name ] ).trim() );
+					return t ? String( vals[ t.name ] ).replace( /\s+/g, ' ' ).trim() : '';
+				} ).filter( Boolean );
+				/* translators: %d: number of items in a list inside a section. */
+				listText = names.length ? names.join( ', ' ) : sprintf( _n( '%d item', '%d items', list.length ), list.length );
+			}
+			if ( sub ) {
+				const own = String( r.values[ sub.name ] ).replace( /\s+/g, ' ' ).trim();
+				return clip( listText ? own + ' · ' + listText : own );
+			}
+			if ( listText ) return clip( listText );
+			// A section that is all rich text, or all photos, still says what it holds.
+			const rich = defFor( r ).find( ( sf ) => sf.type === 'wysiwyg' && stripTags( filled( sf ) ).trim() );
+			if ( rich ) return clip( stripTags( filled( rich ) ).replace( /\s+/g, ' ' ).trim() );
+			const gal = defFor( r ).find( ( sf ) => sf.type === 'gallery' && Array.isArray( r.values[ sf.name ] ) && r.values[ sf.name ].length );
+			/* translators: %d: number of photos in a gallery section. */
+			return gal ? sprintf( _n( '%d photo', '%d photos', r.values[ gal.name ].length ), r.values[ gal.name ].length ) : '';
+		};
+		// A folded row with a photo shows it: a cast list reads by face.
+		const rowThumb = ( r ) => {
+			const sf = defFor( r ).find( ( x ) => x.type === 'image' && r.values[ x.name ] && r.values[ x.name ].url );
+			return sf ? `<span class="minn-rows-thumb" data-rtoggle="${ rows.indexOf( r ) }" style="background-image:url('${ escCssUrl( r.values[ sf.name ].url ) }')" aria-hidden="true"></span>` : '';
 		};
 		const refreshSummary = ( i ) => {
 			if ( ! flex && ! fold ) return;
@@ -3220,6 +3278,7 @@
 						${ grip }
 						<button type="button" class="minn-rows-toggle" data-rtoggle="${ i }" aria-expanded="${ open ? 'true' : 'false' }" title="${ esc( open ? __( 'Collapse row' ) : __( 'Expand row' ) ) }">${ icon( 'chevron-right' ) }</button>
 						<span class="minn-rows-n" data-rtoggle="${ i }">${ i + 1 }</span>
+						${ rowThumb( r ) }
 						<span class="minn-rows-preview${ sum ? '' : ' empty' }" data-rtoggle="${ i }">${ esc( sum || __( 'Empty row' ) ) }</span>
 						${ chrome }
 					</div>
@@ -3253,7 +3312,7 @@
 			// events to delegate); structural ops re-render, so fresh nodes
 			// re-wire here each time.
 			bindFormComboboxes( wrap, 'data-rowsub', [], ( key ) => {
-				const el = wrap.querySelector( `[data-rowsub="${ key }"]` );
+				const el = ownSub( key );
 				if ( ! el ) return;
 				const sep = key.indexOf( ':' );
 				const row = rows[ Number( key.slice( 0, sep ) ) ];
@@ -3285,6 +3344,18 @@
 				bindDatePicker( el, ( machine ) => {
 					if ( row ) { row.values[ name ] = machine || ''; commit(); refreshSummary( rows.indexOf( row ) ); }
 				}, { dateOnly: el.dataset.ftype === 'date', marks: false } );
+			} );
+			// Nested lists last, so the arming above never reaches into them.
+			$$( '[data-rowsub][data-ftype="rows"]', wrap ).filter( owns ).forEach( ( el ) => {
+				const sep = el.dataset.rowsub.indexOf( ':' );
+				const row = rows[ Number( el.dataset.rowsub.slice( 0, sep ) ) ];
+				const name = el.dataset.rowsub.slice( sep + 1 );
+				bindRowsField( el, ( v ) => {
+					if ( ! row ) return;
+					row.values[ name ] = v;
+					commit();
+					refreshSummary( rows.indexOf( row ) );
+				} );
 			} );
 		};
 		render();
@@ -3348,6 +3419,7 @@
 			commit();
 		} );
 		wrap.addEventListener( 'input', ( e ) => {
+			if ( e.target.closest( LIST_SEL ) !== wrap ) return; // a nested list's own
 			const el = e.target.closest( '[data-rowsub]' );
 			if ( ! el ) return;
 			const sep = el.dataset.rowsub.indexOf( ':' );
@@ -3361,6 +3433,7 @@
 			refreshSummary( i );
 		} );
 		wrap.addEventListener( 'click', ( e ) => {
+			if ( e.target.closest( LIST_SEL ) !== wrap ) return; // a nested list's own
 			const tg = e.target.closest( '[data-rowsub][data-ftype="toggle"]' );
 			if ( tg ) {
 				tg.classList.toggle( 'on' );
@@ -3368,6 +3441,28 @@
 				const sep = tg.dataset.rowsub.indexOf( ':' );
 				const row = rows[ Number( tg.dataset.rowsub.slice( 0, sep ) ) ];
 				if ( row ) { row.values[ tg.dataset.rowsub.slice( sep + 1 ) ] = tg.classList.contains( 'on' ); commit(); refreshSummary( rows.indexOf( row ) ); }
+				return;
+			}
+			// Rich text in a row opens the rich-text modal, the same one-way
+			// flow as a gallery below: the host dialog closes first and comes
+			// back after.
+			const rtb = e.target.closest( '[data-rt-edit]' );
+			const rw = rtb && rtb.closest( '[data-rowsub][data-ftype="wysiwyg"]' );
+			if ( rw && cardOf( rw ) ) {
+				e.preventDefault();
+				const sep = rw.dataset.rowsub.indexOf( ':' );
+				const row = rows[ Number( rw.dataset.rowsub.slice( 0, sep ) ) ];
+				const name = rw.dataset.rowsub.slice( sep + 1 );
+				if ( ! row ) return;
+				const label = rw.closest( '.minn-panel-field' )?.querySelector( '.minn-field-label' )?.textContent.trim();
+				const ret = editorSideReturn();
+				closeModal();
+				openRichTextModal( String( row.values[ name ] == null ? '' : row.values[ name ] ), ( out ) => {
+					row.values[ name ] = out;
+					commit();
+					render();
+					toast( __( 'Content updated — saves with the post' ) );
+				}, { title: label, onClose: ret || undefined } );
 				return;
 			}
 			const gal = e.target.closest( '[data-gal-edit]' );
@@ -3432,7 +3527,7 @@
 					( subfields || [] ).forEach( ( sf ) => {
 						const toggle = sf.type === 'true_false';
 						const has = 'default' in sf && ( toggle ? 'boolean' === typeof sf.default : null != sf.default && false !== sf.default );
-						values[ sf.name ] = has ? ( Array.isArray( sf.default ) ? sf.default.slice() : sf.default ) : ( toggle ? false : '' );
+						values[ sf.name ] = has ? ( Array.isArray( sf.default ) ? sf.default.slice() : sf.default ) : ( toggle ? false : ( sf.type === 'rows' ? [] : '' ) );
 					} );
 					return values;
 				};
