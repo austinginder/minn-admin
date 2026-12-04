@@ -37,12 +37,12 @@ function minn_admin_wcpdf_boot() {
 	}
 	try {
 		$main = WPO_WCPDF();
-		if ( empty( $main->documents ) || empty( $main->admin ) || ! method_exists( $main->admin, 'user_can_manage_document' ) ) {
+		if ( empty( $main->documents ) ) {
 			return null;
 		}
 		$docs = array();
 		foreach ( $main->documents->get_documents( 'enabled' ) as $document ) {
-			if ( ! $main->admin->user_can_manage_document( $document->get_type() ) ) {
+			if ( ! minn_admin_wcpdf_can_manage( $document->get_type() ) ) {
 				continue;
 			}
 			$docs[] = array(
@@ -70,6 +70,11 @@ function minn_admin_wcpdf_active() {
 /** The plugin's own gate for one document type; false when it cannot be asked. */
 function minn_admin_wcpdf_can_manage( $type ) {
 	try {
+		// 6.0 made the check static and loads its Admin only on wp-admin
+		// requests, so on REST the property is null.
+		if ( is_callable( array( 'WPO\IPS\Admin', 'user_can_manage_document' ) ) ) {
+			return (bool) \WPO\IPS\Admin::user_can_manage_document( (string) $type );
+		}
 		$admin = WPO_WCPDF()->admin;
 	} catch ( \Throwable $e ) {
 		return false;
