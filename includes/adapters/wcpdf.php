@@ -7,7 +7,8 @@
  *
  * Downloads ride the plugin's admin-ajax endpoint (action=generate_wpo_wcpdf),
  * which streams the PDF and enforces its own permission model:
- * user_can_manage_document (edit_shop_orders) plus a nonce for the
+ * user_can_manage_document (edit_shop_orders before 6.0,
+ * edit_others_shop_orders from 6.0, behind the same filter) plus a nonce for the
  * generate_wpo_wcpdf action, the same one its own order-list buttons ride.
  * Minn hands the client the enabled document types and that nonce at boot.
  * The invoice number on the list is the plugin's own field on wc/v3/orders
@@ -70,16 +71,22 @@ function minn_admin_wcpdf_active() {
 /** The plugin's own gate for one document type; false when it cannot be asked. */
 function minn_admin_wcpdf_can_manage( $type ) {
 	try {
+		$admin = WPO_WCPDF()->admin;
+		if ( is_object( $admin ) && method_exists( $admin, 'user_can_manage_document' ) ) {
+			return (bool) $admin->user_can_manage_document( (string) $type );
+		}
 		// 6.0 made the check static and loads its Admin only on wp-admin
-		// requests, so on REST the property is null.
-		if ( is_callable( array( 'WPO\IPS\Admin', 'user_can_manage_document' ) ) ) {
+		// requests, so on REST the property is null. Before 6.0 the method
+		// is an instance one, which PHP 7.4 would still call statically
+		// (with a deprecation notice), so ask only a static one here.
+		if ( method_exists( 'WPO\IPS\Admin', 'user_can_manage_document' )
+			&& ( new \ReflectionMethod( 'WPO\IPS\Admin', 'user_can_manage_document' ) )->isStatic() ) {
 			return (bool) \WPO\IPS\Admin::user_can_manage_document( (string) $type );
 		}
-		$admin = WPO_WCPDF()->admin;
 	} catch ( \Throwable $e ) {
 		return false;
 	}
-	return is_object( $admin ) && method_exists( $admin, 'user_can_manage_document' ) && (bool) $admin->user_can_manage_document( (string) $type );
+	return false;
 }
 
 /**
