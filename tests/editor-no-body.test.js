@@ -7,8 +7,10 @@
  * autosaves route core leaves out for such a type. A page whose editor a
  * theme removed opens the same way, though core still sends its content,
  * and its stored body survives a save. A post keeps its body.
- * The mu-fixture option
- * minn_test_nobody_type arms a minn_nobody type with that ACF group.
+ * With a second fields panel above ACF's, holding a toggle of the same name
+ * as the controller of ACF's Extras tab, each panel's conditions read their
+ * own panel. The mu-fixture option minn_test_nobody_type arms a minn_nobody
+ * type with that ACF group ('two' adds the second panel).
  */
 const { BASE, launch, login, reporter, onExit } = require( './helpers' );
 
@@ -138,6 +140,28 @@ const { BASE, launch, login, reporter, onExit } = require( './helpers' );
 		t.check( 'the page save sends no content', pageBodies.length > 0 && pageBodies.every( ( b ) => ! ( 'content' in b ) ), JSON.stringify( pageBodies.map( Object.keys ) ) );
 		const after = ( await rest( `wp/v2/pages/${ made.page }?context=edit&_fields=title,content` ) ).body;
 		t.check( 'the title saved and the stored body is untouched', after.title.raw === 'Zz body-less page renamed' && after.content.raw === kept, JSON.stringify( { t: after.title.raw, c: after.content.raw } ) );
+		// Two panels in the page: ACF's Extras tab follows ACF's own toggle
+		// (stored on above), never the other panel's switch of the same name.
+		t.check( 'second panel armed', await setOpt( 'two' ), '' );
+		await page.goto( `${ BASE }/minn-admin/editor/minn-nobody/${ made.item }`, { waitUntil: 'domcontentloaded' } );
+		await page.waitForSelector( '#minn-editor-fields [data-pf^="minn-nb-other:"]', { timeout: 60000 } );
+		await page.waitForSelector( '#minn-editor-fields .minn-panel-section', { timeout: 60000 } );
+		const own = '#minn-editor-fields [data-pf^="acf:"][data-pf$=":minn_nb_extra"]';
+		const other = '#minn-editor-fields [data-pf^="minn-nb-other:"]';
+		t.check( 'the other panel draws first, its switch of the same name off', await page.evaluate( ( [ o, a ] ) => {
+			const x = document.querySelector( o );
+			const y = document.querySelector( a );
+			return !! x && !! y && !! ( x.compareDocumentPosition( y ) & Node.DOCUMENT_POSITION_FOLLOWING );
+		}, [ other, own ] ), '' );
+		t.check( 'ACF\'s Extras section follows ACF\'s own toggle, on', ( await visibleTitles() ).includes( 'Extras' ), JSON.stringify( await visibleTitles() ) );
+		await page.click( other );
+		await page.waitForTimeout( 300 );
+		await page.click( other );
+		await page.waitForTimeout( 300 );
+		t.check( 'the other panel\'s switch leaves ACF\'s section alone', ( await visibleTitles() ).includes( 'Extras' ), JSON.stringify( await visibleTitles() ) );
+		await page.click( own );
+		await page.waitForTimeout( 300 );
+		t.check( 'ACF\'s own toggle still hides its section', ! ( await visibleTitles() ).includes( 'Extras' ), JSON.stringify( await visibleTitles() ) );
 		await setOpt( '1' );
 
 		// A type with a body keeps it, and its fields dialog has the sections.

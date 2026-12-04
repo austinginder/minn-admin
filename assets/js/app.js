@@ -37508,7 +37508,9 @@
 				</div>` ).join( '' );
 		}
 		el.replaceChildren( inner );
-		if ( panels.length && ed.panelsLoaded ) bindEditorPanelFields( inner, ed );
+		// One binding per panel, as in the dialog: a field name or a section
+		// index in one panel must not reach the other panel's rows.
+		if ( panels.length && ed.panelsLoaded ) $$( '.minn-editor-fields-panel', inner ).forEach( ( pEl ) => bindEditorPanelFields( pEl, ed ) );
 		el.inert = ed.lockState === 'taken' || ed.lockState === 'blocked';
 	}
 
@@ -37959,7 +37961,7 @@
 			loadEditorPpp( state.editor );
 			// A crash or an abandoned session leaves an autosave revision newer
 			// than the post — surface it instead of silently forgetting it.
-			// Core registers no autosaves route for a type without a body.
+			// A form-only item never autosaves its body, so there is nothing to offer.
 			if ( ! noBody ) api( `wp/v2/${ type }/${ p.id }/autosaves?_fields=id,modified` )
 				.then( ( revs ) => {
 					const latest = Array.isArray( revs ) && revs[ 0 ];
