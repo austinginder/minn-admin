@@ -6,7 +6,7 @@
     "donate_link": "https://github.com/sponsors/austinginder",
     "version": "0.50.0",
     "download_url": "https://github.com/austinginder/minn-admin/releases/download/v0.50.0/minn-admin.zip",
-    "sha256": "51a9e0634c9477a7bfe01de153b1fcd25c30f7d8235db524b6b0aae1a5f42134",
+    "sha256": "1679b157c405eae8ddaef2dbd755da1d54802c6215ba8c454498085bddbb9217",
     "requires": "6.0",
     "tested": "7.1",
     "requires_php": "7.4",
