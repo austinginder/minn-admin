@@ -22,7 +22,8 @@
 #
 # ORDER IS LOAD-BEARING. `wp i18n make-json` PURGES the JS entries from the
 # .po by default, so running it before make-mo silently produces a .mo with
-# every app.js string missing. --no-purge plus .mo-first is the safe order,
+# every app.js string missing (WP-CLI before 3.0). --no-purge plus .mo-first
+# is the safe order (the flag only where make-json still offers it),
 # and this script also works on a COPY of the .po so the source in git can
 # never be mutated by a build.
 #
@@ -107,7 +108,17 @@ for locale in "${LOCALES[@]}"; do
 	wp i18n make-php "$work/minn-admin-$target.po" "$work" --quiet
 
 	# 3. THEN the JED files, with --no-purge so the .po keeps its JS entries.
-	wp i18n make-json "$work/minn-admin-$target.po" "$work" --no-purge --quiet
+	#    WP-CLI 3 dropped the option (make-json no longer purges) and refuses
+	#    it, so it is passed only where make-json still offers it; the count
+	#    below fails the build if a version purges anyway.
+	if [ -z "${MAKE_JSON_PURGE_FLAG+set}" ]; then
+		MAKE_JSON_PURGE_FLAG=""
+		wp help i18n make-json 2>/dev/null | grep -q -- 'purge' && MAKE_JSON_PURGE_FLAG="--no-purge"
+	fi
+	js_before=$( grep -c '^#: assets/js' "$work/minn-admin-$target.po" || true )
+	wp i18n make-json "$work/minn-admin-$target.po" "$work" $MAKE_JSON_PURGE_FLAG --quiet
+	js_after=$( grep -c '^#: assets/js' "$work/minn-admin-$target.po" || true )
+	[ "$js_before" = "$js_after" ] || { echo "FAIL $target: make-json purged the .po's app.js entries ($js_before -> $js_after)" >&2; exit 1; }
 
 	[ -s "$work/minn-admin-$target.mo" ] || { echo "FAIL $target: no .mo produced" >&2; exit 1; }
 	[ -s "$work/minn-admin-$target.l10n.php" ] || { echo "FAIL $target: no .l10n.php produced" >&2; exit 1; }
