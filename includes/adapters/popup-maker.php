@@ -144,18 +144,22 @@ function minn_admin_pum_condition( array $c ) {
 	);
 	if ( isset( $fixed[ $target ] ) ) {
 		$text = $fixed[ $target ];
-	} elseif ( preg_match( '/^(.+)_(selected|ID)$/', $target, $m ) && $ids ) {
-		// A name only for an item of the condition's own kind that the reader
-		// may see: an id in a condition is not a licence to show any post's
-		// title. A term target names terms of its own taxonomy.
-		$names = array();
+	} elseif ( preg_match( '/^(tax_)?(.+)_(selected|ID)$/', $target, $m ) && $ids ) {
+		// Popup Maker offers these for public post types ({type}_selected) and
+		// public taxonomies (tax_{taxonomy}_selected) only, and stores any
+		// target it is sent. So a name is given only for those kinds, and a
+		// post only when the reader may read it: an id in a condition is not
+		// a licence to show a privacy request's address or a coupon's code.
+		$type_obj = '' === $m[1] ? get_post_type_object( $m[2] ) : null;
+		$tax_obj  = 'tax_' === $m[1] ? get_taxonomy( $m[2] ) : null;
+		$names    = array();
 		foreach ( $ids as $id ) {
-			if ( post_type_exists( $m[1] ) ) {
-				if ( get_post_type( $id ) === $m[1] && current_user_can( 'read_post', $id ) ) {
+			if ( $type_obj && $type_obj->public ) {
+				if ( get_post_type( $id ) === $m[2] && current_user_can( 'read_post', $id ) ) {
 					$names[] = html_entity_decode( get_the_title( $id ), ENT_QUOTES );
 				}
-			} elseif ( taxonomy_exists( $m[1] ) ) {
-				$term = get_term( $id, $m[1] );
+			} elseif ( $tax_obj && $tax_obj->public ) {
+				$term = get_term( $id, $m[2] );
 				if ( $term instanceof WP_Term ) {
 					$names[] = html_entity_decode( $term->name, ENT_QUOTES );
 				}

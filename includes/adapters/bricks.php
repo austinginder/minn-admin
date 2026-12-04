@@ -333,7 +333,11 @@ function minn_admin_bricks_conditions_summary( $post_id ) {
 			case 'ids':
 				$titles = array();
 				foreach ( (array) ( $c['ids'] ?? array() ) as $id ) {
-					$title    = get_the_title( (int) $id );
+					// Bricks offers posts of viewable types here and stores
+					// any id it is sent: a title only for one of those the
+					// reader may read (not a privacy request's address).
+					$p        = get_post( (int) $id );
+					$title    = $p && is_post_type_viewable( $p->post_type ) && current_user_can( 'read_post', $p->ID ) ? get_the_title( $p ) : '';
 					$titles[] = '' !== $title ? $title : ( '#' . (int) $id );
 				}
 				$text = implode( ', ', $titles );

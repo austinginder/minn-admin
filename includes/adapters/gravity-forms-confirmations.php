@@ -79,7 +79,10 @@ function minn_admin_gfc_row( $form, $c ) {
 	$active  = $default || ! isset( $c['isActive'] ) || false !== $c['isActive'];
 	$shows   = '';
 	if ( 'page' === $type ) {
-		$shows = rgar( $c, 'pageId' ) ? get_the_title( (int) $c['pageId'] ) : '';
+		// Gravity Forms offers pages here and stores any id it is sent: a
+		// title only for a viewable post the reader may read, else the id.
+		$page  = rgar( $c, 'pageId' ) ? get_post( (int) $c['pageId'] ) : null;
+		$shows = $page && is_post_type_viewable( $page->post_type ) && current_user_can( 'read_post', $page->ID ) ? get_the_title( $page ) : ( rgar( $c, 'pageId' ) ? '#' . (int) $c['pageId'] : '' );
 	} elseif ( 'redirect' === $type ) {
 		$shows = (string) rgar( $c, 'url' );
 	} else {

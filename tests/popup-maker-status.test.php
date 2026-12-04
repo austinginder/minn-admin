@@ -106,8 +106,32 @@ try {
 	$text = minn_admin_pum_condition( array( 'target' => 'post_selected', 'settings' => array( 'selected' => array( $public, $secret ) ) ) );
 	$check( 'M1 an unreadable id counts as one more, unnamed', false === strpos( $text, 'pum-leak@' ) && false !== strpos( $text, 'Pum Public Post' ) && false !== strpos( $text, '1 more' ), $text );
 	if ( $term ) {
-		$text = minn_admin_pum_condition( array( 'target' => 'category_selected', 'settings' => array( 'selected' => array( $term->term_id ) ) ) );
-		$check( 'M1 a category condition names the category, not a post', html_entity_decode( $term->name, ENT_QUOTES ) === $text, $text );
+		$text = minn_admin_pum_condition( array( 'target' => 'tax_category_selected', 'settings' => array( 'selected' => array( $term->term_id ) ) ) );
+		$check( 'M1 a category condition (Popup Maker\'s tax_category_selected) names the category, not a post', html_entity_decode( $term->name, ENT_QUOTES ) === $text, $text );
+	}
+
+	/* ===== F1: a stored target of a kind Popup Maker never offers ===== */
+	// Popup Maker saves any target string it is sent, so an editor can
+	// store user_request_ID; editors may read_post a privacy request.
+	$text = minn_admin_pum_condition( array( 'target' => 'user_request_ID', 'settings' => array( 'selected' => (string) $secret ) ) );
+	$check( 'F1 a forged privacy-request target names no address', false === strpos( $text, 'pum-leak@' ), $text );
+	$text = minn_admin_pum_condition( array( 'target' => 'user_request_selected', 'settings' => array( 'selected' => array( $secret ) ) ) );
+	$check( 'F1 a forged privacy-request list names no address', false === strpos( $text, 'pum-leak@' ), $text );
+	if ( post_type_exists( 'shop_coupon' ) ) {
+		$coupon = wp_insert_post( array( 'post_type' => 'shop_coupon', 'post_title' => 'PUMLEAKCODE', 'post_status' => 'publish' ) );
+		$made[] = $coupon;
+		$text   = minn_admin_pum_condition( array( 'target' => 'shop_coupon_ID', 'settings' => array( 'selected' => (string) $coupon ) ) );
+		$check( 'F1 a forged coupon target names no coupon code', false === strpos( $text, 'PUMLEAKCODE' ), $text );
+	}
+	$hidden_tax = 'minn_pum_hidden';
+	register_taxonomy( $hidden_tax, 'post', array( 'public' => false ) );
+	$ht = wp_insert_term( 'PumHiddenTerm', $hidden_tax );
+	if ( ! is_wp_error( $ht ) ) {
+		foreach ( array( 'tax_' . $hidden_tax . '_selected', $hidden_tax . '_selected' ) as $forged ) {
+			$text = minn_admin_pum_condition( array( 'target' => $forged, 'settings' => array( 'selected' => array( $ht['term_id'] ) ) ) );
+			$check( "F2 a forged {$forged} target names no term of a non-public taxonomy", false === strpos( $text, 'PumHiddenTerm' ), $text );
+		}
+		wp_delete_term( $ht['term_id'], $hidden_tax );
 	}
 
 	/* ===== L: a comma-separated _ID list ===== */
