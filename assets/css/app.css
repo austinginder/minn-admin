@@ -2080,6 +2080,10 @@ button.minn-plugin-ver:hover { color: var(--accent2); }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .minn-rows-toggle { flex-shrink: 0; }
+.minn-rows-preview.empty { color: var(--text3); font-style: italic; }
+.minn-rows-card.fold .minn-rows-preview { font-size: 13px; color: var(--text); }
+.minn-rows-card.fold .minn-rows-preview.empty { color: var(--text3); }
+.minn-rows-card.fold .minn-rows-n { color: var(--text3); font-weight: 400; font-size: 12px; min-width: 1.6em; }
 .minn-rows-toggle svg { width: 13px; height: 13px; display: block; margin: 0 auto; transition: transform 0.15s ease; }
 .minn-rows-card.open .minn-rows-toggle svg { transform: rotate(90deg); }
 .minn-rev-list {

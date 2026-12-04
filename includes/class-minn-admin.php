@@ -2586,6 +2586,14 @@ class Minn_Admin {
 			 */
 			'postFormats' => self::supported_post_formats(),
 			/**
+			 * Rest bases of the types with no body (registered, or later
+			 * changed, without 'editor' support). wp/v2 leaves `content` out
+			 * for most of them, but core keeps it in the post and page
+			 * schemas whatever they support, so the editor reads this list
+			 * to open such an item as its fields.
+			 */
+			'bodyless'    => self::bodyless_types(),
+			/**
 			 * Settings > Writing "Default Post Format", which a new post starts
 			 * on (core does this in get_default_post_to_edit). Falls back to
 			 * 'standard' when the option is unset or names a format the theme
@@ -2644,6 +2652,22 @@ class Minn_Admin {
 		$out['locale']   = get_user_locale();
 		$out['rtl']      = (bool) is_rtl();
 
+		return $out;
+	}
+
+	/**
+	 * Rest bases of the REST-visible post types without 'editor' support.
+	 *
+	 * @return string[]
+	 */
+	public static function bodyless_types() {
+		$out = array();
+		foreach ( get_post_types( array( 'show_in_rest' => true ), 'objects' ) as $pt ) {
+			if ( 'attachment' === $pt->name || post_type_supports( $pt->name, 'editor' ) ) {
+				continue;
+			}
+			$out[] = (string) ( $pt->rest_base ? $pt->rest_base : $pt->name );
+		}
 		return $out;
 	}
 

@@ -3101,6 +3101,10 @@
 		try { rows = JSON.parse( wrap.dataset.rowsVal || '[]' ); } catch ( e ) {}
 		rows = rows.map( ( r ) => ( { __idx: r.__idx, __layout: r.__layout, __locked: !! r.__locked, values: { ...( r.values || {} ) } } ) );
 		const locked = parseInt( wrap.dataset.rowsLocked || '0', 10 );
+		// A long repeater folds its rows to one summary line each, like flex
+		// sections, so forty performances read as a list. Decided once per
+		// draw: adding rows never folds the ones being worked on.
+		const fold = ! flex && rows.length > 3;
 		// A repeater's rows all share one schema; a flex row's is its layout's.
 		// A layout the field no longer declares has none — that row renders as
 		// an inert card and rides through the save untouched.
@@ -3134,12 +3138,55 @@
 		};
 		// Card summary while collapsed: the first text the row carries, so a
 		// stack of sections reads as content rather than as a stack of labels.
+		const choiceLabels = new Map();
+		const labelOf = ( sf, v ) => {
+			if ( ! choiceLabels.has( sf.name ) ) choiceLabels.set( sf.name, new Map( ( formNormField( sf ).options || [] ).map( ( o ) => [ String( o[ 0 ] ), String( o[ 1 ] ) ] ) ) );
+			return choiceLabels.get( sf.name ).get( String( v ) ) || String( v );
+		};
+		const dateLabel = ( v ) => {
+			const m = String( v ).match( /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/ );
+			if ( ! m ) return String( v );
+			const d = new Date( +m[ 1 ], +m[ 2 ] - 1, +m[ 3 ], +( m[ 4 ] || 0 ), +( m[ 5 ] || 0 ) );
+			const opts = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' };
+			if ( m[ 4 ] ) Object.assign( opts, { hour: 'numeric', minute: '2-digit' } );
+			return d.toLocaleString( uiLocale(), opts );
+		};
+		// A folded row reads as what it holds: its dates, its picks, the
+		// switches that are on, then its first text. Links and media say
+		// nothing a reader scanning the list needs.
+		const rowSummary = ( r ) => {
+			const parts = [];
+			let text = '';
+			defFor( r ).forEach( ( sf ) => {
+				const v = r.values[ sf.name ];
+				if ( v == null || v === '' || v === false || ( Array.isArray( v ) && ! v.length ) ) return;
+				if ( sf.type === 'date' || sf.type === 'datetime' ) parts.push( dateLabel( v ) );
+				else if ( sf.type === 'time' ) parts.push( String( v ) );
+				else if ( sf.type === 'select' || sf.type === 'radio' ) parts.push( labelOf( sf, v ) );
+				else if ( sf.type === 'multicheck' && Array.isArray( v ) ) parts.push( v.map( ( x ) => labelOf( sf, x ) ).join( ', ' ) );
+				else if ( sf.type === 'true_false' && v === true ) parts.push( sf.label || sf.name );
+				else if ( ! text && [ 'text', 'textarea', 'email', 'number' ].indexOf( sf.type ) !== -1 ) text = String( v ).replace( /\s+/g, ' ' ).trim();
+			} );
+			if ( text ) parts.push( text );
+			const s2 = parts.join( ' · ' );
+			return s2.length > 110 ? s2.slice( 0, 110 ) + '…' : s2;
+		};
 		const previewOf = ( r ) => {
+			if ( ! flex ) return rowSummary( r );
 			const sub = defFor( r ).find( ( sf ) => [ 'text', 'textarea', 'email', 'url' ].indexOf( sf.type ) !== -1
 				&& String( r.values[ sf.name ] == null ? '' : r.values[ sf.name ] ).trim() );
 			if ( ! sub ) return '';
 			const s = String( r.values[ sub.name ] ).replace( /\s+/g, ' ' ).trim();
 			return s.length > 70 ? s.slice( 0, 70 ) + '…' : s;
+		};
+		const refreshSummary = ( i ) => {
+			if ( ! flex && ! fold ) return;
+			const card = wrap.querySelector( `:scope > .minn-rows-card[data-rcard="${ i }"]` );
+			const prev = card && $( '.minn-rows-preview', card );
+			if ( ! prev || ! rows[ i ] ) return;
+			const sum = previewOf( rows[ i ] );
+			prev.textContent = sum || ( flex ? '' : __( 'Empty row' ) );
+			prev.classList.toggle( 'empty', ! flex && ! sum );
 		};
 		const rowFieldsHtml = ( r, i ) => defFor( r ).map( ( sf ) => {
 			const nf = formNormField( sf );
@@ -3159,10 +3206,24 @@
 				<button type="button" data-rmv="${ i }:-1" title="${ esc( __( 'Move up' ) ) }"${ i === 0 ? ' disabled' : '' }>↑</button>
 				<button type="button" data-rmv="${ i }:1" title="${ esc( __( 'Move down' ) ) }"${ i === rows.length - 1 ? ' disabled' : '' }>↓</button>
 				<button type="button" data-rdel="${ i }" title="${ esc( flex ? __( 'Remove section' ) : __( 'Remove row' ) ) }">×</button>`;
-			if ( ! flex ) {
+			if ( ! flex && ! fold ) {
 				return `<div class="minn-rows-card" data-rcard="${ i }">
 					<div class="minn-rows-head">${ grip }<span class="minn-rows-n">${ i + 1 }</span>${ chrome }</div>
 					${ rowFieldsHtml( r, i ) }
+				</div>`;
+			}
+			if ( ! flex ) {
+				const open = !! r._open;
+				const sum = previewOf( r );
+				return `<div class="minn-rows-card flex fold${ open ? ' open' : '' }" data-rcard="${ i }">
+					<div class="minn-rows-head">
+						${ grip }
+						<button type="button" class="minn-rows-toggle" data-rtoggle="${ i }" aria-expanded="${ open ? 'true' : 'false' }" title="${ esc( open ? __( 'Collapse row' ) : __( 'Expand row' ) ) }">${ icon( 'chevron-right' ) }</button>
+						<span class="minn-rows-n" data-rtoggle="${ i }">${ i + 1 }</span>
+						<span class="minn-rows-preview${ sum ? '' : ' empty' }" data-rtoggle="${ i }">${ esc( sum || __( 'Empty row' ) ) }</span>
+						${ chrome }
+					</div>
+					<div class="minn-rows-body"${ open ? '' : ' hidden' }>${ rowFieldsHtml( r, i ) }</div>
 				</div>`;
 			}
 			const lay = layoutOf( r );
@@ -3199,6 +3260,7 @@
 				if ( ! row ) return;
 				row.values[ key.slice( sep + 1 ) ] = formControlValue( el );
 				commit();
+				refreshSummary( Number( key.slice( 0, sep ) ) );
 			} );
 			$$( '[data-rowsub][data-ftype="image"]', wrap ).forEach( ( el ) => {
 				const sep = el.dataset.rowsub.indexOf( ':' );
@@ -3221,7 +3283,7 @@
 				const row = rows[ Number( el.dataset.rowsub.slice( 0, sep ) ) ];
 				const name = el.dataset.rowsub.slice( sep + 1 );
 				bindDatePicker( el, ( machine ) => {
-					if ( row ) { row.values[ name ] = machine || ''; commit(); }
+					if ( row ) { row.values[ name ] = machine || ''; commit(); refreshSummary( rows.indexOf( row ) ); }
 				}, { dateOnly: el.dataset.ftype === 'date', marks: false } );
 			} );
 		};
@@ -3294,13 +3356,9 @@
 			if ( ! row ) return;
 			row.values[ el.dataset.rowsub.slice( sep + 1 ) ] = formControlValue( el );
 			commit();
-			// The collapsed summary quotes the row's first text, so it has to
-			// track typing — a full re-render here would take focus with it.
-			if ( flex ) {
-				const card = el.closest( '.minn-rows-card' );
-				const prev = card && $( '.minn-rows-preview', card );
-				if ( prev ) prev.textContent = previewOf( row );
-			}
+			// The collapsed summary quotes the row, so it has to track typing;
+			// a full re-render here would take focus with it.
+			refreshSummary( i );
 		} );
 		wrap.addEventListener( 'click', ( e ) => {
 			const tg = e.target.closest( '[data-rowsub][data-ftype="toggle"]' );
@@ -3309,7 +3367,7 @@
 				tg.setAttribute( 'aria-checked', tg.classList.contains( 'on' ) );
 				const sep = tg.dataset.rowsub.indexOf( ':' );
 				const row = rows[ Number( tg.dataset.rowsub.slice( 0, sep ) ) ];
-				if ( row ) { row.values[ tg.dataset.rowsub.slice( sep + 1 ) ] = tg.classList.contains( 'on' ); commit(); }
+				if ( row ) { row.values[ tg.dataset.rowsub.slice( sep + 1 ) ] = tg.classList.contains( 'on' ); commit(); refreshSummary( rows.indexOf( row ) ); }
 				return;
 			}
 			const gal = e.target.closest( '[data-gal-edit]' );
@@ -3360,7 +3418,9 @@
 				body.hidden = ! row._open;
 				card.classList.toggle( 'open', !! row._open );
 				btn.setAttribute( 'aria-expanded', row._open ? 'true' : 'false' );
-				btn.title = row._open ? __( 'Collapse section' ) : __( 'Expand section' );
+				btn.title = flex
+					? ( row._open ? __( 'Collapse section' ) : __( 'Expand section' ) )
+					: ( row._open ? __( 'Collapse row' ) : __( 'Expand row' ) );
 				return;
 			}
 			const add = e.target.closest( '[data-radd]' );
@@ -3393,7 +3453,7 @@
 					} ) ) );
 					return;
 				}
-				rows.push( { values: seed( def ) } );
+				rows.push( { values: seed( def ), _open: fold } );
 				render();
 				commit();
 				return;
@@ -37664,8 +37724,11 @@
 			// A type registered without 'editor' support has no body: wp/v2
 			// leaves `content` out entirely. Its fields are the whole item, so
 			// they draw where the body would be, and locked mode keeps every
-			// save from sending a content key the type never had.
-			const noBody = ! ( 'content' in p );
+			// save from sending a content key the type never had. Posts and
+			// pages keep `content` in their schema whatever they support (core
+			// fixes both), so the boot's list of body-less types has the last
+			// word: a theme that removes the editor from pages gets the form.
+			const noBody = ! ( 'content' in p ) || ( B.bodyless || [] ).includes( type );
 			const mode = noBody || ( builder && builder.owns_content ) ? 'locked' : editorModeFor( raw );
 			if ( ! editorTargetIs( type, id ) ) return false;
 			state.editor = {
@@ -37828,7 +37891,7 @@
 			// discussion, excerpt or page attributes. New patterns are synced
 			// (the default: no 'unsynced' status meta is written on create).
 			const isPattern = newType === 'blocks';
-			const noBody = !! ( sup && Object.keys( sup ).length && ! sup.editor );
+			const noBody = ( B.bodyless || [] ).includes( newType ) || !! ( sup && Object.keys( sup ).length && ! sup.editor );
 			if ( ! editorTargetIs( type, id ) ) return false;
 			state.editor = {
 				id: null, type: newType, title: '', content: '', status: 'draft', mode: noBody ? 'locked' : 'blocks', noBody,
@@ -39768,8 +39831,11 @@
 				if ( last && last.name === name ) last.fields.push( f );
 				else runs.push( { name, fields: [ f ] } );
 			} );
+			// A group whose only section carries the group's own name needs
+			// one heading, not two.
+			const sameName = runs.length === 1 && runs[ 0 ].name === String( g.group );
 			return `
-				${ p.groups.length > 1 ? `<div class="minn-panel-group">${ esc( g.group ) }</div>` : '' }
+				${ p.groups.length > 1 && ! sameName ? `<div class="minn-panel-group">${ esc( g.group ) }</div>` : '' }
 				${ runs.map( ( run ) => {
 					if ( ! run.name ) return run.fields.map( fieldRow ).join( '' );
 					const idx = sections.length;
@@ -41365,7 +41431,9 @@
 		const raw = ( p.content && p.content.raw ) || '';
 		ed.title = titleForBox( ( p.title && ( p.title.raw != null ? p.title.raw : p.title.rendered ) ) || '' );
 		seedEditorTitle( ed, p.title && p.title.raw != null ? p.title.raw : '' );
-		ed.mode = editorModeFor( raw );
+		// A body-less item or a builder's canvas stays locked, as on load:
+		// the adopted copy must never become a body the next save sends.
+		ed.mode = ed.noBody || ( ed.builder && ed.builder.owns_content ) ? 'locked' : editorModeFor( raw );
 		ed.islands = [];
 		ed.content = ed.mode === 'blocks' ? buildEditableContent( ed, raw )
 			: ed.mode === 'classic' ? miniAutop( raw )

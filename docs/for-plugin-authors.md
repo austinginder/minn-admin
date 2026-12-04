@@ -1546,7 +1546,10 @@ a panel with three or more opens with a row of links to them, and a section whos
 fields are all hidden by `cond` hides with them. The bundled ACF panel sends each
 tab's and accordion's label this way. When the post type has no `editor` support
 there is no body to write, so the editor draws your panel's fields in the main
-column instead of behind a door on the rail. Since 0.35.0 a
+column instead of behind a door on the rail. That holds for posts and pages too when a
+theme removes their `editor` support, though core keeps `content` in their REST
+schema: the boot payload's `bodyless` list of rest bases decides, and the stored body
+is never sent or changed. Since 0.35.0 a
 fields route may include a `preview` object alongside `groups` — `{ url, title,
 description, fields, vars }` — and Minn renders it as a search-result snippet above
 the fields: `fields` maps a preview line to the field name that drives it, and
@@ -1560,7 +1563,9 @@ bundled SEO panel is the reference.
 data at read time, and comes back on kept rows so your write path can merge edits onto the
 original row — that's what keeps sub-values the form never rendered (images, nested
 structures) intact through edits, reorders and deletions. Rows without `__idx` are new;
-omitted rows are deleted; the list order is the new order. The bundled ACF adapter's
+omitted rows are deleted; the list order is the new order. With more than three rows the control opens
+folded: each row is one line summarising its dates, choice labels, switched-on toggles and
+first text, and a row added opens. The bundled ACF adapter's
 repeater support is the reference. Values ride the normal
 post save (autosave included), so your plugin only needs its values readable/writable on the
 post REST response (`register_rest_field`, the way the bundled ACF adapter's `minn_acf`

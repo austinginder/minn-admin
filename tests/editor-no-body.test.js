@@ -4,7 +4,9 @@
  * rail. ACF tabs and accordions head sections, a row of links jumps to them,
  * and a section whose fields are all hidden by conditions goes too, link
  * and all. Saves never send `content`, and no request asks for the
- * autosaves route core leaves out for such a type. A post keeps its body.
+ * autosaves route core leaves out for such a type. A page whose editor a
+ * theme removed opens the same way, though core still sends its content,
+ * and its stored body survives a save. A post keeps its body.
  * The mu-fixture option
  * minn_test_nobody_type arms a minn_nobody type with that ACF group.
  */
@@ -38,9 +40,10 @@ const { BASE, launch, login, reporter, onExit } = require( './helpers' );
 		return false;
 	};
 
-	const made = { item: 0 };
+	const made = { item: 0, page: 0 };
 	const cleanup = async () => {
 		if ( made.item ) await rest( `wp/v2/minn-nobody/${ made.item }?force=true`, 'DELETE' ).catch( () => {} );
+		if ( made.page ) await rest( `wp/v2/pages/${ made.page }?force=true`, 'DELETE' ).catch( () => {} );
 		await setOpt( '' ).catch( () => {} );
 	};
 	onExit( () => {} );
@@ -111,6 +114,31 @@ const { BASE, launch, login, reporter, onExit } = require( './helpers' );
 		await page.goto( `${ BASE }/minn-admin/editor/minn-nobody`, { waitUntil: 'domcontentloaded' } );
 		await page.waitForSelector( '#minn-editor-fields .minn-panel-section', { timeout: 60000 } );
 		t.check( 'a new item draws its fields in the page', ! ( await page.evaluate( () => !! ( document.querySelector( '#minn-editor-body' ) || {} ).offsetParent ) ), '' );
+
+		// A theme that takes the editor away from pages: core keeps
+		// `content` in the page schema, so the boot's body-less list decides,
+		// and a save leaves the page's stored body exactly as it was.
+		t.check( 'pages mode armed', await setOpt( 'pages' ), '' );
+		const kept = '<!-- wp:paragraph -->\n<p>Zz stored body</p>\n<!-- /wp:paragraph -->';
+		const pg = await rest( 'wp/v2/pages', 'POST', { title: 'Zz body-less page', status: 'draft', content: kept } );
+		made.page = pg.body.id;
+		t.check( 'wp/v2 still sends content for a page', 'content' in ( await rest( `wp/v2/pages/${ made.page }?context=edit` ) ).body, '' );
+		const pageWrites = [];
+		const pageRe = new RegExp( `wp/v2/pages/${ made.page }(\\?|$)` );
+		page.on( 'request', ( r ) => {
+			if ( pageRe.test( r.url() ) && [ 'POST', 'PUT' ].includes( r.method() ) ) pageWrites.push( r.postData() || '' );
+		} );
+		await page.goto( `${ BASE }/minn-admin/editor/pages/${ made.page }`, { waitUntil: 'domcontentloaded' } );
+		await page.waitForSelector( '#minn-editor-fields', { timeout: 60000 } );
+		t.check( 'a page without editor support opens as its fields', ! ( await page.evaluate( () => !! ( document.querySelector( '#minn-editor-body' ) || {} ).offsetParent ) ), '' );
+		await page.fill( '#minn-editor-title', 'Zz body-less page renamed' );
+		await page.click( '#minn-save-draft-btn' );
+		await page.waitForTimeout( 3000 );
+		const pageBodies = pageWrites.map( ( w ) => { try { return JSON.parse( w ); } catch ( e ) { return {}; } } );
+		t.check( 'the page save sends no content', pageBodies.length > 0 && pageBodies.every( ( b ) => ! ( 'content' in b ) ), JSON.stringify( pageBodies.map( Object.keys ) ) );
+		const after = ( await rest( `wp/v2/pages/${ made.page }?context=edit&_fields=title,content` ) ).body;
+		t.check( 'the title saved and the stored body is untouched', after.title.raw === 'Zz body-less page renamed' && after.content.raw === kept, JSON.stringify( { t: after.title.raw, c: after.content.raw } ) );
+		await setOpt( '1' );
 
 		// A type with a body keeps it, and its fields dialog has the sections.
 		const post = await rest( 'wp/v2/posts', 'POST', { title: 'Zz body post', status: 'draft' } );

@@ -1429,6 +1429,53 @@ function minn_admin_acf_key_in( $key, $keys ) {
 	return false;
 }
 
+/**
+ * A taxonomy sub-field as a plain choice control, for repeater rows (which
+ * hold no async pickers). A short term list, such as a theatre's performance
+ * times, reads better as a select (or switches, for a multi field) than a
+ * search box anyway. Only where the stored value is the term ids alone: a
+ * field that also saves or loads the post's own terms stays locked, and so
+ * does a taxonomy too long to list. The terms are listed to whoever the
+ * field is served to, as ACF's own field lists them: an id in the row
+ * assigns nothing, so the taxonomy's assign_terms has no say here.
+ *
+ * @param array $m   The field as map_field() mapped it (suggest or relation).
+ * @param array $sub The ACF sub-field.
+ * @return array|null The select / multicheck mapping, or null.
+ */
+function minn_admin_acf_term_choice_field( $m, $sub ) {
+	$tax = isset( $sub['taxonomy'] ) && is_string( $sub['taxonomy'] ) ? $sub['taxonomy'] : '';
+	$obj = '' !== $tax ? get_taxonomy( $tax ) : null;
+	if ( ! $obj || ! empty( $sub['save_terms'] ) || ! empty( $sub['load_terms'] ) ) {
+		return null;
+	}
+	$terms = get_terms( array(
+		'taxonomy'   => $tax,
+		'hide_empty' => false,
+		'number'     => 101,
+	) );
+	if ( ! is_array( $terms ) || count( $terms ) > 100 ) {
+		return null;
+	}
+	$choices = array();
+	$options = array();
+	foreach ( $terms as $t ) {
+		$label                           = trim( html_entity_decode( wp_strip_all_tags( (string) $t->name ), ENT_QUOTES ) );
+		$label                           = '' !== $label ? $label : (string) $t->term_id;
+		$choices[ (string) $t->term_id ] = $label;
+		$options[]                       = array( (string) $t->term_id, $label );
+	}
+	$m['type']      = 'relation' === $m['type'] ? 'multicheck' : 'select';
+	$m['choices']   = $choices;
+	// The ordered list rides beside the map: a browser orders an object's
+	// numeric keys by number, which would list the terms by id.
+	$m['options']   = $options;
+	$m['anyChoice'] = null;
+	$m['termTax']   = $tax;
+	unset( $m['route'] );
+	return $m;
+}
+
 function minn_admin_acf_flatten_subs( $sub_fields ) {
 	$subs   = array();
 	$locked = 0;
@@ -1488,6 +1535,9 @@ function minn_admin_acf_flatten_subs( $sub_fields ) {
 			return;
 		}
 		$m = minn_admin_acf_map_field( $sub );
+		if ( $m && 'taxonomy' === ( $sub['type'] ?? '' ) ) {
+			$m = minn_admin_acf_term_choice_field( $m, $sub );
+		}
 		if ( ! $m || in_array( $m['type'], array( 'wysiwyg', 'suggest', 'relation' ), true ) ) {
 			$locked++;
 			return;
@@ -1501,6 +1551,10 @@ function minn_admin_acf_flatten_subs( $sub_fields ) {
 			'key'       => $m['key'],
 			'gpath'     => $gpath ? $gpath : null,
 		);
+		if ( ! empty( $m['termTax'] ) ) {
+			$one['termTax'] = $m['termTax'];
+			$one['options'] = $m['options'];
+		}
 		// What a row added on ACF's screen starts with, in the control's
 		// shape, for the client to seed a new row with. An unticked toggle
 		// is the client's own seed already.
@@ -1528,7 +1582,7 @@ function minn_admin_acf_flatten_subs( $sub_fields ) {
  */
 function minn_admin_acf_client_subs( $subs ) {
 	return array_map( function ( $s ) {
-		unset( $s['key'], $s['gpath'] );
+		unset( $s['key'], $s['gpath'], $s['termTax'] );
 		return $s;
 	}, $subs );
 }
@@ -1802,6 +1856,16 @@ function minn_admin_acf_value_out( $f, $v ) {
  * @return mixed|null
  */
 function minn_admin_acf_value_in( $f, $value, $scope = 'post' ) {
+	// A term id picked from a row's term select: one of the terms offered,
+	// or nothing. (A multi term field rides multicheck, whose choices are
+	// already its allowlist.)
+	if ( ! empty( $f['termTax'] ) && 'select' === $f['type'] ) {
+		if ( null === $value || false === $value || '' === $value ) {
+			return '';
+		}
+		$id = is_scalar( $value ) ? (string) $value : '';
+		return isset( $f['choices'][ $id ] ) ? (int) $id : null;
+	}
 	switch ( $f['type'] ) {
 		case 'true_false':
 			// The settings tier's reading of on/off, so "off" is off here too.
